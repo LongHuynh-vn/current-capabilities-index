@@ -1,0 +1,28 @@
+model_epoch_name,score_percent
+Claude Sonnet 5.5,87.4
+Claude Fable 5.2,85.8
+GPT-6.2 Sol,85.3
+GPT-6.2 Astra,83.6
+Claude Opus 5.5,80.5
+Gemini 4 Carbon,80.1
+GPT-6 Astra,78.0
+GPT-6.1 Sol,75.1
+Gemini 4 Argon,74.4
+GPT-6.1 Terra,72.2
+Muse Wonder,69.8
+DeepSeek V4.1 Flash 1017,68.5
+Kimi K3.1 Pro,59.7
+Qwen3.8 Max (0902),54.5
+GLM-5.3,54.1
+DeepSeek V4 Pro 0813,52.0
+Grok 4.7,51.8
+Mistral Large 4,51.3
+GLM-5.3-Flash,50.6
+Claude Haiku 5.5,50.2
+GPT-6 Luna,45.5
+Gemini 3.8 Flash,38.2
+Muse Spark Open,25.1
+Kimi K3,22.7
+Beam 1.0,22.6
+Inkling-Small,10.4
+Inkling,8.6

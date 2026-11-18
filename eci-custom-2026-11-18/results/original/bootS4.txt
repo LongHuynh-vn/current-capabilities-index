@@ -1,0 +1,9 @@
+O official replication                     Astra 175.54  Fable 174.06  gap +1.48  Carbon 170.61  (3s)
+O -SpireClimb                              Astra 173.91  Fable 175.06  gap -1.15  Carbon 170.58  (3s)
+O -MirrorCode                              Astra 176.5  Fable 173.72  gap +2.78  Carbon 170.17  (4s)
+O -Spire -Mirror                           Astra 174.94  Fable 174.61  gap +0.33  Carbon 170.15  (3s)
+O -saturated                               Astra 174.74  Fable 173.28  gap +1.46  Carbon 169.92  (2s)
+O +ARC (OpenAI-reported)                   Astra 175.52  Fable 174.05  gap +1.47  Carbon 170.61  (3s)
+S4 (swap+new) official rows                Astra 172.8  Fable 173.43  gap -0.63  Carbon 170.23  (3s)
+S5 (S4 - saturated)                        Astra 170.47  Fable 171.14  gap -0.67  Carbon 168.11  (3s)
+S4 n 100 median gap -0.54 5-95% [-1.84, 0.68] P(Astra>Fable) 0.17 Astra #1 frac 0.17

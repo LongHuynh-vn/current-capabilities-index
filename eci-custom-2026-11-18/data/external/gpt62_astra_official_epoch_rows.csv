@@ -1,0 +1,12 @@
+model,benchmark,performance
+GPT-6.2 Astra,GPQA diamond,0.9978254769921436
+GPT-6.2 Astra,OTIS Mock AIME 2024-2025,1.0
+GPT-6.2 Astra,SimpleQA Verified,0.785
+GPT-6.2 Astra,Chess Puzzles,0.7685185185185186
+GPT-6.2 Astra,FrontierMath-Tiers-1-3-v2-Private,0.9750692520775623
+GPT-6.2 Astra,FrontierMath-Tier-4-v2-Private,1.0
+GPT-6.2 Astra,EBR-bench,0.9238095238095236
+GPT-6.2 Astra,Mystery Game Puzzles,0.9449217889402952
+GPT-6.2 Astra,MirrorCode,0.6777777777777778
+GPT-6.2 Astra,Furniture Assembly,0.8452380952380955
+GPT-6.2 Astra,SpireClimb,0.4133333333333333

@@ -1,0 +1,156 @@
+# Methodology and formulas
+
+This is an independent re-implementation of the Epoch Capabilities Index (ECI) idea, extended with newer benchmarks. It is not Epoch's code. Epoch's official method is described in *A Rosetta Stone for AI Benchmarks* and on https://epoch.ai/data/eci-documentation.
+
+## 1. Measurement model (2-parameter logistic IRT)
+
+Every observation is a triple (model *m*, benchmark *b*, performance *y* in [0, 1]).
+
+```
+p(m, b) = sigmoid( a_b * (C_m - D_b) ),   sigmoid(z) = 1 / (1 + e^(-z))
+```
+
+- `C_m`: latent capability of model *m*
+- `D_b`: difficulty of benchmark *b*, on the same scale as capability
+- `a_b > 0`: slope (discrimination) of benchmark *b*, parameterised as `a_b = exp(log_a_b)`
+
+## 2. Estimation (`code/fit.py`)
+
+Non-linear least squares with `scipy.optimize.least_squares` (method `trf`, `max_nfev=2000`, all parameters initialised at 0). Residual vector:
+
+```
+r = [ p(m,b) - y(m,b)  for every observation ]
+  ++ sqrt(lam) * [ log_a_b for every benchmark ]        # shrinks slopes toward 1
+  ++ sqrt(lam) * [ 0.01 * C_m for every model ]          # very weak prior on capability
+lam = 0.01
+```
+
+Performances are clipped to [0, 1]. Epoch's official fit is Bayesian and uses its own priors, so raw values differ slightly. That is why section 4 is needed.
+
+## 3. Anchoring to the ECI scale
+
+The latent scale is fixed by two anchors, as in Epoch's ECI: Claude 3.5 Sonnet = 130 and GPT-5 = 150.
+
+```
+s      = 20 / (C_GPT5 - C_Sonnet35)
+ECI_m  = 130 + (C_m - C_Sonnet35) * s
+D_b(ECI)          = 130 + (D_b - C_Sonnet35) * s
+slope per ECI pt  = a_b / s
+```
+
+## 4. Relative-delta adjustment (how scenario scores are reported)
+
+Our least-squares fit does not reproduce Epoch's numbers exactly. On the frontier its mean absolute error is about 0.5. To remove that offset, every scenario is reported relative to a **base fit on Epoch's own official dataset**:
+
+```
+base   = ECI from fitting Epoch's official data only (data/epoch_2026-11-18 = 2026-11-17 snapshot + 11 official GPT-6.2 Astra rows)
+X      = ECI from fitting scenario X
+
+adj_X(m) = ECI_official(m) + ( X(m) - base(m) )      if Epoch publishes an official ECI for m
+adj_X(m) = X(m) + bias                               otherwise (e.g. GPT-6.2 Sol)
+bias     = mean over models with official ECI > 163 of ( ECI_official - base )
+         = -0.402  (MAE 0.544, n = 14; 2026-11-18)
+```
+
+So a scenario number says: "Epoch's official score, shifted by how much our benchmark changes move this model."
+
+**Level shifts.** Removing benchmarks that link old and new models (for example the saturated ones in S5) changes how the two anchors stretch the scale. The whole table then moves by about 1–2 points. Compare **ranks and gaps** across scenarios, not absolute levels.
+
+## 5. Scenarios
+
+| Name | Definition | Status |
+|---|---|---|
+| O / E0 | Epoch's official dataset only (reproduces Epoch) | reference |
+| S2 | O + GPT-6.2 ARC rows, with outdated versions removed and replaced (see below) | intermediate |
+| **S4** | **S2 + new benchmarks (HLE-Diamond, MKA, AA-3D, Chartography, RoboDojo Sim, Riemann-bench, MathArena, BenchCAD 2.1)** | **headline / agreed standard** |
+| S5 | S4 minus 7 saturated benchmarks | sensitivity |
+| S6 | S5 minus 5 near-saturated benchmarks | sensitivity |
+| S4 − SpireClimb | S4 without SpireClimb | sensitivity |
+| S4 + Vals … | S4 + Vals Index / its components / Vals RSI Index | tested, **not adopted** |
+
+**Removed in S2 as outdated versions:**
+- FrontierCode 1.1
+- WeirdML v2
+- ARC-AGI-1
+- Terminal-Bench 2.0
+- OSWorld (1.0)
+- FrontierMath-2025-02-28-Private
+- FrontierMath-Tier-4-2025-07-01-Private
+
+**Added in S2 as their replacements:**
+- FrontierCode 2.0
+- ARC-AGI-3 Standard
+- Terminal-Bench 4.1
+
+**Saturated benchmarks dropped in S5** (best frontier score 96–100%):
+- ARC-AGI-2
+- DTBench
+- FrontierMath Tier 4 v2
+- FrontierMath Tiers 1-3 v2
+- GPQA Diamond
+- OTIS Mock AIME 2024-2025
+- ProofBench
+
+**Near-saturated benchmarks additionally dropped in S6** (best frontier score ≥ ~92%):
+- Mystery Game Puzzles
+- EBR-bench
+- MirrorCode
+- SimpleQA Verified
+- SimpleBench
+
+**Decision (2026-11-18):** S4 is the standard. Saturated benchmarks stay in, because S5 and S6 leave the top ranking unchanged and dropping benchmarks thins coverage for models with few scores. Vals Index is not added (section 9).
+
+## 6. Score transforms
+
+| Input | Transform used as `y` |
+|---|---|
+| Percent scores | `score / 100` |
+| AA-3D arena Elo | Win probability against GPT-6 Luna (Elo 1000): `y = 1 / (1 + 10^((1000 - Elo)/400))` |
+| Vals RSI Index (0–1 log-anchored index) | Used as-is (stored ×100, divided by 100). This is not a pass rate, which partly explains its flat fitted slope. |
+| Epoch-internal raw scores (only for the 2026-11-17 *pre-release* GPT-6.2 estimate in `run4.py`) | Per-benchmark linear map `y = k*x + c`, fitted on pairs with raw ≥ 0.5 and ECI performance < 0.999, then clipped to [0, 1]. Example maps: GPQA `(x-0.245)/0.725`, Furniture `(x-0.3)/0.7`, Chess `1.0522x - 0.0522`, Mystery `1.1016x - 0.1016`. Superseded on 2026-11-18 by Epoch's official rows. |
+
+## 7. Bootstrap (`code/boot6.py`)
+
+- For each resample, drop a random 20% of benchmarks, refit, and apply the adjustment from section 4. Seeds are 1–4 with 40 resamples each, for 160 resamples in total.
+- Reported per model: median, 5th and 95th percentile, and how often the model holds each rank. Ranks are counted within the 18 tracked models in `KEYS`.
+- Reported per pair of models: the share of resamples in which one scores above the other.
+
+## 8. Diagnostics
+
+**Fisher information at the frontier** (`run6`/`run7` diagnostics, ×1000 in the tables):
+
+```
+I_b(172) = a_b^2 * p * (1 - p),   p = sigmoid(a_b * (172 - D_b)),   a_b in per-ECI-point units
+```
+
+Saturated benchmarks carry about 0.02–1.9 at ECI 172, whereas ARC-AGI-3 carries about 18–19. This is why dropping them barely changes the ranking.
+
+**Leave-one-benchmark-out** (`boot5.py loo`): refit Epoch's official set without each benchmark that GPT-6.2 Astra or Fable 5.2 has, and record how the Astra − Fable gap changes. SpireClimb alone moves it by −2.63 points.
+
+**Correlation with official ECI** (Vals components, models with ECI > 150): HLAB 0.00, Tax 0.20, Legal Research 0.38, Finance Agent 0.58, EMB 0.68, Vibe Code 0.63, Code Migration 0.86, TB 4.0 0.86, Vals Index 0.83, RSI 0.81.
+
+## 9. Why Vals Index was not added
+
+- **Composite, not a single benchmark.** It is a GDP-weighted average of 8 benchmarks, with finance at about 52%. The IRT model assumes each item is one benchmark.
+- **Overlap.** It contains Terminal-Bench 4.0, and S4 already has TB 4.1.
+- **Weak link to general capability.** The legal and tax components barely track general capability: correlation with ECI ≤ 0.38 and information at the frontier of about 0.2.
+- **Unstable definition.** It went through three versions (v2, v2.1, v2.2) between August and October 2026.
+- **Effect on the ranking.**
+
+  | Variant | Top-4 order | Fable − Astra gap |
+  |---|---|---|
+  | + Vals Index | unchanged | 1.38 |
+  | + 6 components | unchanged | 1.60 |
+  | + Code Migration only | unchanged | 1.35 |
+  | + RSI Index | unchanged | 1.45 |
+
+- **Best single candidate:** Code Migration v1.1 (correlation 0.86, no overlap with S4).
+- **RSI Index:** kept as a separate tracker. It has only four tasks, scores rounded to two decimals, and a floor effect on the post-training task.
+
+## 10. Known limitations
+
+- **Source mixing.** Vendor-reported and third-party scores are mixed. Effort settings differ: the best published setting is used.
+- **FrontierCode 2.0 scale.** It is kept on the pre-rescore Cognition scale. GPT-6.2 values come from OpenAI's chart, which matches that scale.
+- **RoboDojo Sim.** These are Anthropic-internal runs: one harness, five models.
+- **GPT-6.2 Sol coverage.** Sol has only 6 benchmarks in S4, so its score is less stable.
+- **Bootstrap scope.** The bootstrap resamples benchmarks, not tasks within a benchmark. The intervals therefore show sensitivity to benchmark choice, not sampling noise inside each benchmark.

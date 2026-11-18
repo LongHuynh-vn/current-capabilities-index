@@ -1,0 +1,30 @@
+O official replication                     Astra 175.54  Fable 174.06  gap +1.48  Carbon 170.61  (3s)
+O -SpireClimb                              Astra 173.91  Fable 175.06  gap -1.15  Carbon 170.58  (3s)
+O -MirrorCode                              Astra 176.5  Fable 173.72  gap +2.78  Carbon 170.17  (3s)
+O -Spire -Mirror                           Astra 174.94  Fable 174.61  gap +0.33  Carbon 170.15  (3s)
+O -saturated                               Astra 174.74  Fable 173.28  gap +1.46  Carbon 169.92  (3s)
+O +ARC (OpenAI-reported)                   Astra 175.52  Fable 174.05  gap +1.47  Carbon 170.61  (3s)
+S4 (swap+new) official rows                Astra 172.8  Fable 173.43  gap -0.63  Carbon 170.23  (4s)
+S5 (S4 - saturated)                        Astra 170.47  Fable 171.14  gap -0.67  Carbon 168.11  (3s)
+  drop SpireClimb                             gap change -2.63
+  drop Mystery Game Puzzles                   gap change -0.53
+  drop FrontierSWE                            gap change -0.27
+  drop EBR-bench                              gap change -0.16
+  drop DTBench                                gap change -0.09
+  drop ProofBench                             gap change -0.05
+  drop PostTrainBench                         gap change -0.04
+  drop FrontierMath-Tier-4-v2-Private         gap change -0.03
+  drop ARC-AGI-2                              gap change -0.02
+  drop GPQA diamond                           gap change -0.01
+  drop ARC-AGI                                gap change +0.00
+  drop APEX-Agents                            gap change +0.01
+  drop LMCA                                   gap change +0.01
+  drop FrontierMath-Tiers-1-3-v2-Private      gap change +0.06
+  drop OTIS Mock AIME 2024-2025               gap change +0.11
+  drop WeirdML v3                             gap change +0.15
+  drop SimpleBench                            gap change +0.20
+  drop Remote Labor Index                     gap change +0.24
+  drop SimpleQA Verified                      gap change +0.36
+  drop Chess Puzzles                          gap change +0.38
+  drop Furniture Assembly                     gap change +0.54
+  drop MirrorCode                             gap change +1.30

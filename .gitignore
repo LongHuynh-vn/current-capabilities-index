@@ -1,0 +1,12 @@
+# Raw page captures from third-party sites (system cards, leaderboards, screenshots).
+# Kept locally as evidence for SOURCES.md; not redistributed because the content belongs to others.
+eci-custom-2026-11-18/captures/
+
+# Script re-runs (reproduce.sh writes here)
+eci-custom-2026-11-18/results/rerun/
+
+# Local tooling
+.claude/
+__pycache__/
+*.pyc
+.DS_Store

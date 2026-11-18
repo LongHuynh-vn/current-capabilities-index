@@ -1,0 +1,5 @@
+model,benchmark,performance
+GPT-6.2 Astra,ARC-AGI,0.985
+GPT-6.2 Astra,ARC-AGI-2,0.958
+GPT-6.2 Sol,ARC-AGI,0.975
+GPT-6.2 Sol,ARC-AGI-2,0.858

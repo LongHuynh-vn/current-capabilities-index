@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Current Capabilities Index (CCI): the Epoch Capabilities Index re-fit on current benchmarks</title>
+<meta name="description" content="An independent re-fit of the Epoch Capabilities Index with current benchmark versions and eight newer frontier benchmarks. Snapshot 2026-11-18.">
+<link rel="stylesheet" href="styles.css?v=13">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" title="Current Capabilities Index · snapshot 2026-11-18">CCI<span>Current Capabilities Index</span></a>
+    <nav aria-label="Sections">
+      <a href="#leaderboard">Leaderboard</a>
+      <a href="#uncertainty">Uncertainty</a>
+      <a href="#sensitivity">Sensitivity</a>
+      <a href="#epoch-gap">Why Epoch differs</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#trend">Trend</a>
+      <a href="#all-models">All models</a>
+      <a href="#method">Method</a>
+      <a href="#sources">Sources</a>
+    </nav>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">Theme</button>
+  </div>
+</header>
+
+<div class="filterbar" id="filterbar" role="search" aria-label="Filter models and benchmarks">
+  <div class="filterbar-inner">
+    <button class="fb-toggle" id="f-toggle" type="button" aria-expanded="false">Filters</button>
+    <div class="fb-fields" id="f-fields">
+      <input type="search" id="f-q" placeholder="Search models" aria-label="Search models" autocomplete="off">
+      <div class="fb-pop">
+        <button class="fb-btn" id="f-labs-btn" type="button" aria-haspopup="true" aria-expanded="false">Labs</button>
+        <div class="popover" id="f-labs-pop" hidden></div>
+      </div>
+      <div class="seg" id="f-access" role="group" aria-label="Weights"></div>
+      <div class="fb-pop">
+        <button class="fb-btn" id="f-date-btn" type="button" aria-haspopup="true" aria-expanded="false">Released</button>
+        <div class="popover" id="f-date-pop" hidden></div>
+      </div>
+      <label class="fb-range">Min ECI <input type="range" id="f-eci" min="40" max="175" step="1"><span id="f-eci-v"></span></label>
+      <select id="f-bench" aria-label="Benchmark group">
+        <option value="all">All benchmarks</option>
+        <option value="epoch">Epoch set only</option>
+        <option value="swap">Version replacements</option>
+        <option value="new">New benchmarks</option>
+      </select>
+    </div>
+    <span class="fb-count" id="f-count" aria-live="polite"></span>
+    <button class="fb-link" id="f-reset" type="button">Reset</button>
+  </div>
+</div>
+
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="eyebrow">Current Capabilities Index (CCI) · independent re-fit · not affiliated with Epoch AI</div>
+    <h1>Swap in current benchmark versions and Claude Fable 5.2 moves to #1</h1>
+    <p class="lede">The Current Capabilities Index (CCI) is the Epoch Capabilities Index (ECI) re-fit on Epoch's own data, on the same scale. Outdated benchmark versions are replaced with current ones and eight newer frontier benchmarks are added. On Epoch's set, GPT-6.2 Astra and Fable 5.2 are tied, and the tie depends mostly on one benchmark. On the updated set (S4), Fable 5.2 leads by about 1.3 points and holds #1 in 93% of bootstrap resamples.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="hero-actions">
+      <button class="btn primary" type="button" data-compare="Claude Fable 5.2|GPT-6.2 Astra">Compare Fable 5.2 and GPT-6.2 Astra</button>
+      <button class="btn" type="button" data-profile="Claude Fable 5.2">Open the Fable 5.2 profile</button>
+      <span class="hint">Click any model in any chart to open its profile.</span>
+    </div>
+  </section>
+
+  <!-- ============ LEADERBOARD ============ -->
+  <section id="leaderboard">
+    <h2>Leaderboard</h2>
+    <p class="section-intro">Scores for the 18 tracked frontier models, on the ECI scale (Claude 3.5 Sonnet = 130, GPT-5 = 150). Each scenario is reported relative to Epoch's official score, so the dot shows how far our benchmark changes move a model from where Epoch places it.</p>
+    <div class="card">
+      <div class="card-head">
+        <div class="titles">
+          <h3 id="lb-title">Capability score by model</h3>
+          <p class="sub" id="lb-sub"></p>
+        </div>
+        <button class="table-toggle" data-for="lb" type="button">Show table</button>
+      </div>
+      <div class="controls">
+        <div class="seg" id="lb-scen" role="group" aria-label="Scenario"></div>
+      </div>
+      <div class="legend" id="lb-legend"></div>
+      <div class="chart" id="lb-chart"></div>
+      <div class="table-wrap" id="lb-table" hidden></div>
+      <p class="note">GPT-6.2 Sol has no official Epoch score. Its value is our fit plus the average offset between our base fit and Epoch's (−0.40), and it rests on only 6 benchmarks.</p>
+    </div>
+  </section>
+
+  <!-- ============ UNCERTAINTY ============ -->
+  <section id="uncertainty">
+    <h2>How stable is the order?</h2>
+    <p class="section-intro">Each of the 160 bootstrap resamples drops a random 20% of benchmarks and refits. The spread therefore shows how much the result depends on which benchmarks are included. It does not measure noise within a benchmark.</p>
+    <div class="card">
+      <div class="card-head">
+        <div class="titles">
+          <h3>Distribution of resampled scores</h3>
+          <p class="sub">Density of 160 resampled CCI (S4) scores per model. The tick marks the median.</p>
+        </div>
+        <button class="table-toggle" data-for="ridge" type="button">Show table</button>
+      </div>
+      <div class="chart" id="ridge-chart"></div>
+      <div class="table-wrap" id="ridge-table" hidden></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="titles">
+            <h3>Probability of each rank</h3>
+            <p class="sub">Share of resamples in which a model lands at each rank, counted among the 18 tracked models.</p>
+          </div>
+        </div>
+        <div class="chart" id="rank-chart"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="titles">
+            <h3>Head-to-head</h3>
+            <p class="sub">Share of resamples in which the row model scores above the column model.</p>
+          </div>
+        </div>
+        <div class="chart" id="pair-chart"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SENSITIVITY ============ -->
+  <section id="sensitivity">
+    <h2>The lead across every variant</h2>
+    <p class="section-intro">The Fable 5.2 − GPT-6.2 Astra gap under every benchmark set we tried. Replications on Epoch's own set are raw fits; the other rows are adjusted relative to Epoch. Every variant that uses current benchmark versions puts Fable 5.2 ahead.</p>
+    <div class="card">
+      <div class="card-head">
+        <div class="titles">
+          <h3>Fable 5.2 minus GPT-6.2 Astra, ECI points</h3>
+          <p class="sub">To the right, Fable 5.2 is ahead. To the left, GPT-6.2 Astra is ahead.</p>
+        </div>
+        <button class="table-toggle" data-for="gap" type="button">Show table</button>
+      </div>
+      <div class="legend" id="gap-legend"></div>
+      <div class="chart" id="gap-chart"></div>
+      <div class="table-wrap" id="gap-table" hidden></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="titles">
+          <h3>Top 4 by scenario</h3>
+          <p class="sub">Scores move up and down by 1–2 points between S4, S5 and S6 because removing benchmarks changes how the two anchors stretch the scale. Compare ranks and gaps across scenarios, not absolute levels.</p>
+        </div>
+      </div>
+      <div class="table-wrap" id="scen-table"></div>
+    </div>
+  </section>
+
+  <!-- ============ WHY EPOCH DIFFERS ============ -->
+  <section id="epoch-gap">
+    <h2>Why Epoch shows GPT-6.2 Astra at #1</h2>
+    <p class="section-intro">Epoch lists Astra at 174.17 on 11 benchmarks and Fable 5.2 at 173.50 on 21, and calls the two tied. To see what drives that, we refit Epoch's set with each benchmark removed in turn and recorded how the Astra − Fable gap changed.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div class="titles">
+            <h3>Leave one benchmark out</h3>
+            <p class="sub">Change in the Astra − Fable gap when a benchmark is removed from Epoch's set.</p>
+          </div>
+          <button class="table-toggle" data-for="loo" type="button">Show table</button>
+        </div>
+        <div class="legend" id="loo-legend"></div>
+        <div class="chart" id="loo-chart"></div>
+        <div class="table-wrap" id="loo-table" hidden></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div class="titles">
+            <h3>SpireClimb scores</h3>
+            <p class="sub">Slay the Spire 1 and 2 at max difficulty, played through a computer-use harness. 10 models scored.</p>
+          </div>
+        </div>
+        <div class="legend org-legend"></div>
+        <div class="chart" id="spire-chart"></div>
+        <div class="callout">Removing SpireClimb alone moves the gap by −2.63 points and puts Fable 5.2 ahead. Astra scores 41.3% here, Fable 5.2 15.3% and Opus 5.5 5.8%. Epoch notes that these games may be training targets for labs.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BENCHMARKS ============ -->
+  <section id="benchmarks">
+    <h2>Benchmarks</h2>
+    <p class="section-intro">Each benchmark gets a difficulty (the ECI at which a model scores 50%) and a slope (how sharply scores rise around that point). Together they set how much a benchmark can tell apart models near the frontier, here measured as Fisher information at ECI 172.</p>
+    <div class="card">
+      <div class="card-head">
+        <div class="titles">
+          <h3>Benchmark explorer</h3>
+          <p class="sub">Pick a benchmark on the left, or from the menu, to see its fitted curve and every model's observed score.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <select id="bx-select" aria-label="Benchmark"></select>
+        <span class="hint">The benchmark-group filter at the top limits which benchmarks appear.</span>
+      </div>
+      <div class="explorer">
+        <div>
+          <div class="legend" id="bx-scatter-legend"></div>
+          <div class="chart" id="bx-scatter"></div>
+        </div>
+        <div>
+          <div class="legend org-legend"></div>
+          <div class="chart" id="bx-curve"></div>
+          <div class="stats" id="bx-stats"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="titles">
+          <h3>Information at the frontier (ECI 172)</h3>
+          <p class="sub">×1000. Saturated benchmarks carry almost none, which is why dropping them (S5, S6) barely changes the ranking.</p>
+        </div>
+        <button class="table-toggle" data-for="info" type="button">Show table</button>
+      </div>
+      <div class="controls">
+        <div class="seg" id="info-n" role="group" aria-label="Rows shown"></div>
+      </div>
+      <div class="chart" id="info-chart"></div>
+      <div class="table-wrap" id="info-table" hidden></div>
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <div class="titles">
+          <h3>Who has scores where</h3>
+          <p class="sub">Observed score for each tracked model on each S4 benchmark, ordered by frontier information. A blank cell means no score. Coverage differs a lot: Fable 5.2 has 30 benchmarks, GPT-6.2 Astra 17, GPT-6.2 Sol 6.</p>
+        </div>
+      </div>
+      <div class="chart" id="cov-chart"></div>
+      <div class="legend" id="cov-legend" style="margin-top:10px"></div>
+    </div>
+  </section>
+
+  <!-- ============ TREND ============ -->
+  <section id="trend">
+    <h2>The frontier over time</h2>
+    <p class="section-intro">Every model in the CCI by release date, with the Pareto frontier of record-setting models. Switch the score to Epoch's official ECI, race labs against each other, or see how the CCI moves each model relative to Epoch.</p>
+    <div class="stat-row" id="trend-stats"></div>
+    <div class="card">
+      <div class="tl-head">
+        <div class="titles">
+          <h3 id="tl-title">CCI by release date</h3>
+          <p class="sub" id="tl-sub"></p>
+        </div>
+        <div class="tl-tools">
+          <button class="icon-sq" id="tl-share" type="button" title="Copy a link to this view" aria-label="Copy link">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6.5 9.5l3-3M7 4.5l1.2-1.2a2.6 2.6 0 013.7 3.7L10.7 8.2M9 11.5l-1.2 1.2a2.6 2.6 0 01-3.7-3.7L5.3 7.8"/></svg>
+          </button>
+          <button class="icon-sq" id="tl-png" type="button" title="Download as PNG" aria-label="Download as PNG">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.5" width="12" height="11" rx="2"/><circle cx="6" cy="6.5" r="1.2"/><path d="M14 11l-3.5-3.5L4 13.5"/></svg>
+          </button>
+          <button class="icon-sq" id="tl-table" type="button" title="Show the data as a table" aria-label="Show table" aria-pressed="false">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M2 6.5h12M2 10h12M6.5 6.5v7"/></svg>
+          </button>
+          <div class="fb-pop">
+            <button class="icon-sq" id="tl-set-btn" type="button" title="Chart settings" aria-label="Chart settings" aria-expanded="false">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.6"/><circle cx="6" cy="11.5" r="1.6"/></svg>
+            </button>
+            <div class="popover right" id="tl-set" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="tl-bar">
+        <div class="seg" id="tl-view" role="group" aria-label="View"></div>
+        <select id="tl-metric" aria-label="Score"></select>
+        <span class="spacer"></span>
+        <span class="tl-count" id="tl-count"></span>
+      </div>
+      <div class="legend tl-legend" id="tl-legend"></div>
+      <div class="chart tl-main" id="trend-chart"></div>
+      <div class="tl-range" id="tl-range"></div>
+      <div class="tl-foot"><span id="tl-hint">Hover to focus a model, click to pin its details. Hover a lab in the legend to highlight it, click to hide it. Drag the slider, or drag the chart, to change the dates.</span><span class="spacer"></span><span>CCI · snapshot 2026-11-18</span></div>
+      <div class="table-wrap" id="trend-table" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ ALL MODELS ============ -->
+  <section id="all-models">
+    <h2>All 258 models</h2>
+    <p class="section-intro">Every model in the S4 fit with its official Epoch score and each scenario. Click a column header to sort, or a row to open the model's profile. The filters at the top apply here too.</p>
+    <div class="card">
+      <div class="table-wrap" id="all-table"></div>
+      <div class="tbl-foot"><span id="all-count"></span><button class="table-toggle" id="all-more" type="button">Show all</button></div>
+    </div>
+  </section>
+
+  <!-- ============ METHOD ============ -->
+  <section id="method" class="prose">
+    <h2>Method</h2>
+    <p>This is an independent re-implementation of the ECI idea from Epoch's <em>A Rosetta Stone for AI Benchmarks</em>. It is not Epoch's code.</p>
+
+    <h3>1. Measurement model</h3>
+    <p>Every observation is a model, a benchmark and a score between 0 and 1. A two-parameter logistic model links them:</p>
+    <pre>p(m, b) = sigmoid( a_b · (C_m − D_b) )
+
+C_m  capability of model m
+D_b  difficulty of benchmark b (same scale)
+a_b  slope of benchmark b, a_b = exp(log a_b) &gt; 0</pre>
+    <p>It is fitted by non-linear least squares (<code>scipy.optimize.least_squares</code>, trf), with a weak penalty that pulls log-slopes toward 0 and a very weak prior on capability (λ = 0.01).</p>
+
+    <h3>2. Anchoring</h3>
+    <pre>s     = 20 / (C_GPT-5 − C_Claude3.5Sonnet)
+ECI_m = 130 + (C_m − C_Claude3.5Sonnet) · s</pre>
+
+    <h3>3. Relative-delta adjustment</h3>
+    <p>Our least-squares fit does not reproduce Epoch's Bayesian fit exactly; frontier error is about 0.5 points. Each scenario is therefore reported relative to a base fit on Epoch's own data:</p>
+    <pre>adj_X(m) = ECI_official(m) + ( X(m) − base(m) )    if Epoch scores m
+adj_X(m) = X(m) + bias                               otherwise
+bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models with official ECI &gt; 163)</pre>
+
+    <h3>4. Scenarios</h3>
+    <div class="table-wrap" id="scen-def"></div>
+
+    <h3>5. Score transforms</h3>
+    <ul>
+      <li>Percent scores are divided by 100.</li>
+      <li>AA-3D arena Elo becomes a win probability against GPT-6 Luna (Elo 1000): <code>1 / (1 + 10^((1000 − Elo)/400))</code>.</li>
+      <li>Frontier information: <code>I_b(172) = a_b² · p · (1 − p)</code>, with <code>a_b</code> in per-ECI-point units.</li>
+    </ul>
+
+    <h3>6. Known limitations</h3>
+    <ul>
+      <li>Vendor-reported and third-party scores are mixed, and effort settings differ. The best published setting is used.</li>
+      <li>FrontierCode 2.0 stays on Cognition's pre-rescore scale. OpenAI's GPT-6.2 chart matches that scale.</li>
+      <li>RoboDojo Sim comes from Anthropic's internal runs: one harness, five models.</li>
+      <li>GPT-6.2 Sol has only 6 benchmarks in S4, so its score is less stable.</li>
+      <li>The bootstrap resamples benchmarks, not tasks, so its intervals reflect benchmark choice, not sampling noise.</li>
+      <li>The benchmark explorer places models at their raw S4 capability, before the relative-delta adjustment, so curve and dots share one scale. Those positions can differ from the leaderboard by about half a point.</li>
+    </ul>
+
+    <h3>Decisions</h3>
+    <ul>
+      <li><strong>2026-11-11:</strong> replace outdated benchmark versions and add newer frontier benchmarks (S4).</li>
+      <li><strong>2026-11-18:</strong> S4 stays the standard. Saturated benchmarks stay in, because removing them leaves the ranking unchanged and thins coverage. Vals Index is not added: it is a GDP-weighted composite, overlaps with Terminal-Bench, and its legal and tax parts barely track general capability.</li>
+    </ul>
+  </section>
+
+  <!-- ============ SOURCES ============ -->
+  <section id="sources">
+    <h2>Sources</h2>
+    <p class="section-intro">Base data comes from Epoch AI (<a href="https://epoch.ai/data/eci_scores.csv">eci_scores.csv</a>, <a href="https://epoch.ai/data/eci_benchmarks.csv">eci_benchmarks.csv</a>, <a href="https://epoch.ai/eci">ECI leaderboard</a>), accessed 2026-11-11, 2026-11-17 and 2026-11-18. The benchmarks added on top are listed below. The archive keeps a local capture of every page.</p>
+    <div class="card">
+      <div class="table-wrap" id="src-table"></div>
+    </div>
+    <div class="card">
+      <h3>Downloads</h3>
+      <ul class="prose" style="margin:8px 0 0;padding-left:20px">
+        <li><a href="../eci-custom-2026-11-18/results/final/leaderboard_all_models.csv">leaderboard_all_models.csv</a>: 258 models, all scenarios</li>
+        <li><a href="../eci-custom-2026-11-18/results/final/bootstrap_S4_summary.csv">bootstrap_S4_summary.csv</a> and <a href="../eci-custom-2026-11-18/results/final/bootstrap_S5_summary.csv">bootstrap_S5_summary.csv</a></li>
+        <li><a href="../eci-custom-2026-11-18/data/external/INDEX.csv">data/external/INDEX.csv</a>: every hand-collected benchmark table</li>
+        <li><a href="data.js">data.js</a>: everything this page draws, generated by <code>build_data.py</code></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>Current Capabilities Index (CCI) · snapshot 2026-11-18 · built from the <code>eci-custom-2026-11-18</code> archive · not affiliated with Epoch AI</footer>
+
+<div id="tip" role="tooltip"></div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden></aside>
+<!-- bump ?v= after editing so browsers don't keep a stale copy -->
+<script src="data.js?v=3"></script>
+<script src="app.js?v=9"></script>
+<script src="filters.js?v=14"></script>
+<script src="timeline.js?v=9"></script>
+<script src="profile.js?v=8"></script>
+</body>
+</html>

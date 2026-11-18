@@ -1,0 +1,69 @@
+{
+ "O official replication": {
+  "GPT-6.2 Astra": 175.54,
+  "Claude Fable 5.2": 174.06,
+  "Gemini 4 Carbon": 170.61,
+  "GPT-6 Astra": 170.03,
+  "Claude Opus 5.5": 169.65,
+  "GPT-6.1 Sol": 168.45
+ },
+ "O -SpireClimb": {
+  "GPT-6.2 Astra": 173.91,
+  "Claude Fable 5.2": 175.06,
+  "Gemini 4 Carbon": 170.58,
+  "GPT-6 Astra": 169.68,
+  "Claude Opus 5.5": 169.88,
+  "GPT-6.1 Sol": 168.23
+ },
+ "O -MirrorCode": {
+  "GPT-6.2 Astra": 176.5,
+  "Claude Fable 5.2": 173.72,
+  "Gemini 4 Carbon": 170.17,
+  "GPT-6 Astra": 169.98,
+  "Claude Opus 5.5": 168.87,
+  "GPT-6.1 Sol": 168.31
+ },
+ "O -Spire -Mirror": {
+  "GPT-6.2 Astra": 174.94,
+  "Claude Fable 5.2": 174.61,
+  "Gemini 4 Carbon": 170.15,
+  "GPT-6 Astra": 169.62,
+  "Claude Opus 5.5": 169.05,
+  "GPT-6.1 Sol": 168.11
+ },
+ "O -saturated": {
+  "GPT-6.2 Astra": 174.74,
+  "Claude Fable 5.2": 173.28,
+  "Gemini 4 Carbon": 169.92,
+  "GPT-6 Astra": 169.29,
+  "Claude Opus 5.5": 169.01,
+  "GPT-6.1 Sol": 167.67
+ },
+ "O +ARC (OpenAI-reported)": {
+  "GPT-6.2 Astra": 175.52,
+  "Claude Fable 5.2": 174.05,
+  "Gemini 4 Carbon": 170.61,
+  "GPT-6 Astra": 170.03,
+  "Claude Opus 5.5": 169.65,
+  "GPT-6.1 Sol": 168.45,
+  "GPT-6.2 Sol": 160.74
+ },
+ "S4 official-rows": {
+  "GPT-6.2 Astra": 172.8,
+  "Claude Fable 5.2": 173.43,
+  "Gemini 4 Carbon": 170.23,
+  "GPT-6 Astra": 169.32,
+  "Claude Opus 5.5": 169.27,
+  "GPT-6.1 Sol": 168.03,
+  "GPT-6.2 Sol": 169.61
+ },
+ "S5 official-rows": {
+  "GPT-6.2 Astra": 170.47,
+  "Claude Fable 5.2": 171.14,
+  "Gemini 4 Carbon": 168.11,
+  "GPT-6 Astra": 167.22,
+  "Claude Opus 5.5": 167.21,
+  "GPT-6.1 Sol": 165.97,
+  "GPT-6.2 Sol": 167.61
+ }
+}

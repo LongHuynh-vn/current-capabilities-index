@@ -1,0 +1,8 @@
+"""Central path configuration. Run every script from inside the code/ directory."""
+import os
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EP1 = os.path.join(ROOT, 'data', 'epoch_2026-11-11') + os.sep   # Epoch snapshot used on 2026-11-11 (pre GPT-6.2)
+EP2 = os.path.join(ROOT, 'data', 'epoch_2026-11-17') + os.sep   # Epoch snapshot 2026-11-17 (Fable 5.2 + Carbon included)
+EP3 = os.path.join(ROOT, 'data', 'epoch_2026-11-18') + os.sep   # Epoch snapshot 2026-11-18 (adds official GPT-6.2 Astra rows)
+OUT = os.path.join(ROOT, 'results', 'rerun') + os.sep          # where re-runs write their outputs
+os.makedirs(OUT, exist_ok=True)
