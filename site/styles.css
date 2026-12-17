@@ -428,4 +428,22 @@ tbody tr.clickable:hover td { background: var(--surface-2); }
   .tl-foot { flex-wrap: wrap; }
   .tl-foot .spacer { display: none; }
   .popover { position: fixed; left: 12px; right: 12px; top: 120px; }
+  /* nav scrolls sideways here: fade the right edge so the hidden links are discoverable */
+  .topbar nav { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .topbar-inner { padding: 0 14px; gap: 12px; }
+  /* tile captions carry numbers: wrap instead of cutting them off with an ellipsis */
+  .stat-row .tile .sub { white-space: normal; }
+  /* timeline header: tools drop under the title so the description gets the full width */
+  .tl-head { flex-wrap: wrap; gap: 10px; }
+  .tl-head .titles { flex: 1 1 100%; }
 }
+@media (max-width: 480px) {
+  .seg button { padding-left: 7px; padding-right: 7px; font-size: 12.5px; }
+  /* keep three-way toggles on one row: scroll sideways rather than wrap */
+  .seg { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { white-space: nowrap; flex: 0 0 auto; }
+}
+/* long option names made this select 2px wider than a 375px page */
+#bx-select { max-width: 100%; }
+/* seven columns: tighter cells keep the gap column inside the card at desktop width */
+#scen-table th, #scen-table td { padding-left: 8px; padding-right: 8px; }
