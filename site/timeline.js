@@ -469,7 +469,7 @@
     const links = h('div', { class: 'pc-links' }, card);
     const b1 = h('button', { type: 'button', text: 'Profile →' }, links);
     b1.addEventListener('click', () => App.openProfileHook(p.m));
-    const vs = p.m === 'Claude Fable 5.2' ? 'GPT-6.2 Astra' : 'Claude Fable 5.2';
+    const vs = p.m === D.lead.a ? D.lead.b : D.lead.a;
     const b2 = h('button', { type: 'button', text: `vs ${App.short(vs)} →` }, links);
     b2.addEventListener('click', () => App.openProfileHook(p.m, vs));
     // place beside the point, inside the chart
@@ -674,7 +674,7 @@
     add('text', { x: 16, y: 48, style: `${font};font-size:12.5px;fill:${ink2}` }, `${$('tl-count').textContent} · ${monthLabel(winNow()[0])} – ${monthLabel(winNow()[1])}`);
     const g = add('g', { transform: `translate(16 ${head})` });
     [...clone.childNodes].forEach((n) => g.appendChild(n));
-    add('text', { x: W + 16, y: H + head + 16, 'text-anchor': 'end', style: `${font};font-size:11px;fill:${ink2}` }, 'Current Capabilities Index (CCI) · snapshot 2026-11-18');
+    add('text', { x: W + 16, y: H + head + 16, 'text-anchor': 'end', style: `${font};font-size:11px;fill:${ink2}` }, 'Current Capabilities Index (CCI) · snapshot ' + D.snapshot);
     const xml = new XMLSerializer().serializeToString(out);
     const img = new Image();
     img.onload = () => {

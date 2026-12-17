@@ -1,12 +1,12 @@
 # Data sources
 
-Every number used in a fit comes from one of the sources below. "Accessed" dates are UTC. Pages were read in a browser. Where possible, the raw page or extracted values are saved under `captures/`. The cleaned tables actually fed to the fits are in `data/external/` (see `data/external/INDEX.csv`). The authoritative copies are the Python dicts in `code/run2.py`, `run3.py`, `run4.py`, `run6.py` and `run7.py`.
+Every number used in a fit comes from one of the sources below. "Accessed" dates are UTC. Pages were read in a browser or saved as served. Where possible, the raw page or extracted values are saved under `captures/`. The cleaned tables actually fed to the fits are in `data/external/` (see `data/external/INDEX.csv`; the 2026-11-18 tables are in `data/external/2026-11-18/`). The authoritative copies are the Python dicts in `code/run8.py` (current) and `code/run2.py`, `run3.py`, `run4.py`, `run6.py` and `run7.py` (2026-11-18).
 
 ## A. Epoch AI (base dataset and official scores)
 
 | What | URL | Accessed | Local copy |
 |---|---|---|---|
-| Official ECI per model | https://epoch.ai/data/eci_scores.csv | 2026-11-11, 2026-11-17, 2026-11-18 | `data/epoch_<date>/eci_scores.csv`, plus `data/epoch_2026-11-18/scores_raw.txt` (top ~100 rows as read in browser) |
+| Official ECI per model | https://epoch.ai/data/eci_scores.csv | 2026-11-11, 2026-11-17, 2026-11-18, 2026-12-17 | `data/epoch_<date>/eci_scores.csv`, plus `data/epoch_2026-11-18/scores_raw.txt` (top ~100 rows as read in browser) |
 | Benchmark performance rows used by ECI | https://epoch.ai/data/eci_benchmarks.csv | same | `data/epoch_<date>/eci_bench.csv` |
 | Raw Benchmarking Hub data (per-run scores, `*_external.csv`, metadata) | `benchmark_data.zip` from https://epoch.ai/data | 2026-11-17, 2026-11-18 | `data/epoch_2026-11-17/bd/`, `data/epoch_2026-11-18/benchmark_data.zip` |
 | ECI leaderboard page | https://epoch.ai/eci | 2026-11-11, 2026-11-18 | `captures/2026-11-11_leaderboards/epoch_eci_page.html`, `captures/2026-11-18_browser_extracts/epoch_eci_leaderboard.txt` |
@@ -15,10 +15,30 @@ Every number used in a fit comes from one of the sources below. "Accessed" dates
 | ECI documentation | https://epoch.ai/data/eci-documentation | reference | — |
 
 **Snapshot relationships**
+- The 2026-12-17 data adds 265 rows to the 2026-11-18 data, removes 1 (Kimi K3 on MirrorCode) and changes 8 values. It adds 15 models and 2 benchmarks (CritPt v2, 57 rows; MazeBench, 25 rows). Epoch refit every official score, so official values moved too (for example Fable 5.2 173.50 → 172.06, GPT-6.2 Astra 174.17 → 170.54). Both CSVs were downloaded directly.
 - The 2026-11-18 data equals the 2026-11-17 data plus exactly 11 new GPT-6.2 Astra rows. This was verified row by row; no other value changed.
 - The 2026-11-11 snapshot predates Epoch's Fable 5.2 and Carbon rows.
 
-## B. Benchmarks added in S2/S4 (not in Epoch's ECI set)
+## B0. Refresh of 2026-12-17 (current tables, `code/run8.py`)
+
+Every page was saved as served on 2026-12-17 into `captures/2026-12-17_pages/` and parsed from the page data. Chartography and AA-3D were also checked in a browser, because both had changed version. Best published setting per model, as before.
+
+| Benchmark | Source | Notes / capture |
+|---|---|---|
+| FrontierCode 2.0 | https://cognition.com/frontiercode | Rescored board, whole table (best effort per model). `fc.html` |
+| ARC-AGI-3 Standard; ARC-AGI-1/-2 for GPT-6.3 Astra | https://arcprize.org/leaderboard | `arc.html`. GPT-6.3 Astra: v1 98.5%, v2 95.8%, v3 83.0%. |
+| Terminal-Bench 4.1 | https://www.tbench.ai/ | Full table, best effort per model. `tb.html` |
+| HLE-Diamond | https://artificialanalysis.ai/evaluations/hle-diamond | `aa_hle.html` |
+| MKA | https://artificialanalysis.ai/evaluations/mka | `aa_mka.html` |
+| AA-3D v2.0 | https://artificialanalysis.ai/evaluations/aa-3d | `aa_3d.html`. The page says v2.0 replaces v1.0 and the Elo values are not comparable; GPT-6 Luna stays the anchor at 1000. |
+| Chartography v1.1 | https://surgehq.ai/benchmarks/chartography | `chart.html`. The page is labelled v1.1; every model was re-run. |
+| Riemann-bench | https://surgehq.ai/benchmarks/riemann-bench | `riem.html` |
+| MathArena | https://matharena.ai/models | `ma.html`. Expected performance, best variant per model, models at 17% or above. |
+| Context only | OpenAI GPT-6.3 Astra launch post https://openai.com/index/introducing-gpt-6-3-astra/; Google Gemini 4 Neon launch post | `oai63.html`, `neon.html`. Not fed into fits (leaderboard values are used instead). |
+
+**Name mapping added on 2026-12-17:** "Qwen4 Max" → "Qwen4-Max", "Qwen4 35B A3B" → "Qwen4-35B-A3B", "Hy4" → "Tencent Hy4", "Amazon Ergo 1.0" / "Ergo 1.0" → "Amazon Ergo", "Muse Ember 1.0" → "Muse Ember", "Inkling Small 2" → "Inkling 2 Small", "GLM 5.4" → "GLM-5.4", "Nemotron 3 Ultra 550B A55B" → "Nemotron 3 Ultra". Ambiguous names ("DeepSeek V4 Flash", "DeepSeek V4 Pro" on Chartography) are left out.
+
+## B. Benchmarks added in S2/S4 (not in Epoch's ECI set), as collected for 2026-11-18
 
 | Benchmark | Source | Accessed | Notes / capture |
 |---|---|---|---|

@@ -1,6 +1,91 @@
-# Results (snapshot 2026-11-18)
+# Results
 
-All numbers are on the ECI scale and adjusted relative to Epoch (METHODOLOGY.md, section 4). Full tables are in `results/final/`.
+All numbers are on the ECI scale and adjusted relative to Epoch (METHODOLOGY.md, section 4). Full tables for the current snapshot are in `results/final/`.
+
+# Snapshot 2026-12-17 (current)
+
+Code: `run8.py` (headline), `boot8.py` (bootstrap, leave-one-out, Epoch-set variants). Raw outputs: `results/original/res8.json`, `boot8_*.json`, `loo8.txt`, `repl8.json`. Relative-delta bias −0.545 (MAE 0.635, 17 models with official ECI > 163).
+
+## 1. Headline: S4
+
+63 benchmarks, 3,126 scores, 272 models. "Epoch" is the official ECI on 2026-12-17.
+
+| # | Model | Epoch official | **S4** | Bootstrap median [5–95%] | P(holds this rank) |
+|---|---|---|---|---|---|
+| 1 | GPT-6.3 Astra | 175.08 | **171.87** | 172.08 [169.55, 175.16] | 0.93 |
+| 2 | Claude Fable 5.2 | 172.06 | **170.65** | 170.94 [168.21, 173.94] | 0.93 |
+| 3 | GPT-6.2 Astra | 170.54 | **168.59** | 168.79 [166.17, 171.86] | 0.51 |
+| 4 | Gemini 4 Neon | 170.48 | **168.55** | 168.79 [166.19, 171.81] | 0.48 |
+| 5 | Gemini 4 Carbon | 168.64 | 167.40 | 167.61 [165.41, 170.14] | |
+| 6 | GPT-6 Astra | 168.71 | 167.23 | 167.49 [165.30, 169.86] | |
+| 7 | GPT-6.1 Sol | 167.90 | 167.00 | 167.21 [165.03, 169.44] | |
+| 8 | GPT-6.2 Sol | 168.18 | 166.94 | 167.07 [164.82, 169.61] | |
+| 9 | Claude Opus 5.5 | 167.79 | 166.72 | 166.94 [164.76, 169.27] | |
+| 10 | Gemini 4 Argon | 166.10 | 165.57 | 165.74 [163.69, 167.97] | |
+| 11 | GPT-6.1 Terra | 166.77 | 165.19 | 165.37 [163.30, 167.75] | |
+| 12 | Claude Fable 5.1 | 166.05 | 164.87 | 165.05 [163.00, 167.11] | |
+| 13 | Gemini 4 Hydrogen | 165.58 | 164.74 | 164.91 [163.18, 166.86] | |
+| 14 | Claude Sonnet 5.5 | 165.74 | 164.71 | 164.84 [162.83, 167.15] | |
+
+**Pairwise probabilities** (160 bootstrap resamples): GPT-6.3 Astra > Fable 5.2 0.93; Fable 5.2 > GPT-6.2 Astra 1.00; GPT-6.2 Astra > Gemini 4 Neon 0.51; Neon > Carbon 0.98; GPT-6.2 Sol > GPT-6 Astra 0.16.
+
+**Benchmark counts** (Epoch set / S4): GPT-6.3 Astra 11 / 21, Fable 5.2 24 / 34, GPT-6.2 Astra 20 / 28, Gemini 4 Neon 21 / 28, GPT-6.2 Sol 19 / 27, Carbon 21 / 29.
+
+**New models since 2026-11-18** (S4 rank of 272): GPT-6.3 Astra 1, Gemini 4 Neon 4, GPT-6.2 Sol 8 (first official rows), Gemini 4 Hydrogen 13, Muse Ember 1.1 22, Qwen4-Max 24, Tencent Hy4 26, Inkling 2 Small 30, Muse Ember 33, GLM-5.4 42, Amazon Ergo 49, Inkling 2 Mini 75, Qwen4-35B-A3B 76, Gemma 4 31B IT QAT 103, Doubao Seed 1.8 108.
+
+## 2. Sensitivity
+
+| Scenario | #bench | GPT-6.3 Astra | Fable 5.2 | GPT-6.2 Astra | Gemini 4 Neon | Carbon | Astra − Fable |
+|---|---|---|---|---|---|---|---|
+| O (Epoch's set, = official) | 59 | 175.08 | 172.06 | 170.54 | 170.48 | 168.64 | 3.02 |
+| S2 (swaps only) | 55 | 171.71 | 170.51 | 168.49 | 168.68 | 167.49 | 1.19 |
+| **S4** | 63 | 171.87 | 170.65 | 168.59 | 168.55 | 167.40 | **1.22** |
+| S5 (− 7 saturated) | 56 | 169.79 | 168.58 | 166.57 | 166.52 | 165.49 | 1.21 (P = 0.95) |
+| S6 (− 5 near-saturated) | 51 | 170.91 | 169.91 | 168.23 | 168.37 | 167.22 | 1.00 |
+| S4 − SpireClimb | 62 | 171.83 | 171.44 | 168.31 | 167.69 | 167.25 | 0.39 |
+
+GPT-6.3 Astra is #1 and Fable 5.2 #2 in every scenario. GPT-6.2 Astra and Neon swap places between scenarios; they are within 0.2 points everywhere except S4 − SpireClimb.
+
+## 3. Why Epoch's lead is bigger
+
+- **Epoch's reading:** GPT-6.3 Astra 175.08 [171.10–179.63] on 11 benchmarks, Fable 5.2 172.06 [168.99–175.57] on 24.
+- **Our replication of Epoch's set** (raw fit): gap +2.78.
+- **Leave-one-benchmark-out on Epoch's set** (raw gap +2.79):
+
+| Benchmark removed | Gap change |
+|---|---|
+| SpireClimb | **−1.88** (Fable 5.2 scores 17.0%; GPT-6.3 Astra has no score) |
+| EBR-bench | −0.97 (Astra 100%, Fable 90.5%) |
+| Mystery Game Puzzles | −0.78 |
+| Chess Puzzles | −0.24 |
+| SimpleQA Verified | +0.66 |
+| Furniture Assembly | +1.05 |
+| All others | between −0.2 and +0.6 |
+
+- **The same check on S4** (raw gap +0.99): SpireClimb −0.83, MathArena −0.49, EBR-bench −0.33; FrontierCode 2.0 +0.29 is the largest move the other way. No single benchmark flips the order.
+
+## 4. Information per benchmark at ECI ≈ 172 (S4 fit, ×1000)
+
+Most informative: SpireClimb 17.1, ARC-AGI-3 16.9, RoboDojo Sim 11.8, MazeBench 9.4 (new Epoch benchmark), Furniture Assembly 7.3, BenchCAD 2.1 7.2. Saturated benchmarks stay below 2.
+
+## 5. Changes to the added tables (2026-12-17)
+
+| Benchmark | Change |
+|---|---|
+| FrontierCode 2.0 | Whole table from Cognition's rescored board (32 models). |
+| ARC-AGI-3 Standard | + GPT-6.3 Astra 83.0, Inkling 2 Small 0.3. |
+| Terminal-Bench 4.1 | Full refresh, 40 → 52 models (GPT-6.3 Astra 68.2 is #1 among Epoch-tracked models). |
+| HLE-Diamond | + 10 models (GPT-6.3 Astra 73.9, Neon 71.3, Hydrogen 58.8, ...). |
+| MKA | + GPT-6.3 Astra 55.82, GPT-6.2 Astra 52.67, Neon 56.48. |
+| AA-3D v2 | Replaces AA-3D v1.0 (20 models; GPT-6.3 Astra Elo 1360). |
+| Chartography v1.1 | Replaces v1.0 (39 models; GPT-6.3 Astra 92.3). |
+| Riemann-bench | + 9 models (Neon 87.2, GPT-6.2 Sol 84.0, Fable 5.2 83.2, GPT-6.3 Astra 80.0, ...). |
+| MathArena | Full refresh, 45 → 52 models; MathArena re-estimated every score (GPT-6.3 Astra 97.7, Fable 5.2 74.1). |
+| RoboDojo Sim, BenchCAD 2.1 | Unchanged. |
+
+# Snapshot 2026-11-18 (previous)
+
+Code: `run6.py`, `boot6.py`, `s6.py`, `boot5.py loo`, `run7.py`. Tables: `data/external/2026-11-18/`.
 
 ## 1. Headline: S4 (agreed standard)
 

@@ -1,6 +1,6 @@
 # Custom ECI (Epoch Capabilities Index re-fit with newer benchmarks)
 
-Snapshot: **2026-11-18**. This is an archive of everything used to recompute an ECI-style capability index:
+Current snapshot: **2026-12-17** (first snapshot 2026-11-18; the folder keeps its original name). This is an archive of everything used to recompute an ECI-style capability index, published as the Current Capabilities Index (CCI):
 - the data
 - the code
 - the formulas
@@ -8,19 +8,21 @@ Snapshot: **2026-11-18**. This is an archive of everything used to recompute an 
 
 It runs on Epoch's official dataset, then swaps outdated benchmark versions for current ones and adds newer frontier benchmarks.
 
-## Headline (S4, the agreed standard)
+## Headline (S4, the agreed standard), 2026-12-17
 
 | # | Model | Epoch official | S4 | P(rank) |
 |---|---|---|---|---|
-| 1 | Claude Fable 5.2 | 173.50 | **172.57** | 0.93 |
-| 2 | GPT-6.2 Astra | 174.17 | **171.27** | 0.93 |
-| 3 | Gemini 4 Carbon | 169.78 | **169.32** | 0.79 |
-| 4 | GPT-6.2 Sol | — | **169.07** | 0.77 |
-| 5 | GPT-6 Astra | 169.20 | 168.33 | |
-| 6 | Claude Opus 5.5 | 168.70 | 168.15 | |
-| 7 | GPT-6.1 Sol | 168.63 | 168.09 | |
+| 1 | GPT-6.3 Astra | 175.08 | **171.87** | 0.93 |
+| 2 | Claude Fable 5.2 | 172.06 | **170.65** | 0.93 |
+| 3 | GPT-6.2 Astra | 170.54 | **168.59** | 0.51 |
+| 4 | Gemini 4 Neon | 170.48 | **168.55** | 0.48 |
+| 5 | Gemini 4 Carbon | 168.64 | 167.40 | |
+| 6 | GPT-6 Astra | 168.71 | 167.23 | |
+| 7 | GPT-6.1 Sol | 167.90 | 167.00 | |
 
-On Epoch's own set, GPT-6.2 Astra ties with Fable 5.2 at #1, and this rests mostly on one benchmark (SpireClimb). With current benchmark versions plus the new benchmarks, Fable 5.2 leads by about 1.3 points (P = 0.93). See `RESULTS.md`.
+GPT-6.3 Astra is #1 on Epoch's set (+3.02 over Fable 5.2) and in S4 (+1.22, P = 0.93). On Epoch's set the gap rests most on SpireClimb (Fable 5.2 scores 17%; Astra has no score), EBR-bench and Mystery Game Puzzles. See `RESULTS.md`.
+
+The 2026-11-18 headline (Fable 5.2 172.57, GPT-6.2 Astra 171.27) is kept in `RESULTS.md` and reproducible with `run6.py`.
 
 ## Contents
 
@@ -46,38 +48,42 @@ code/
   boot6.py          2026-11-18: bootstrap of run6 scenarios (python3 boot6.py S4 40 <seed>)
   s6.py             2026-11-18: S6 sensitivity
   run7.py           2026-11-18: Vals Index / components / RSI Index tests + correlations
-  export_tables.py  writes data/external/*.csv and results/final/*.csv
+  run8.py           2026-12-17: HEADLINE. Epoch 2026-12-17 data + every added table re-read -> O/S2/S4/S5/S6/S4-noSpire
+  boot8.py          2026-12-17: bootstrap (boot8.py S4 40 <seed>), leave-one-out (boot8.py loo), Epoch-set variants (boot8.py repl)
+  export_tables.py  writes data/external/*.csv and results/final/*.csv for the current snapshot
 
 data/
   epoch_2026-11-11/   eci_bench.csv, eci_scores.csv (before Epoch added Fable 5.2 / Carbon)
   epoch_2026-11-17/   eci_bench.csv, eci_scores.csv, bd/ (raw Benchmarking Hub files)
   epoch_2026-11-18/   eci_bench.csv, eci_scores.csv (official, incl. GPT-6.2 Astra 174.17), benchmark_data.zip, scores_raw.txt
-  external/           every hand-collected benchmark table as CSV + INDEX.csv (source and date per table)
+  epoch_2026-12-17/   eci_bench.csv (= eci_benchmarks.csv), eci_scores.csv: 272 models, 59 benchmarks (adds CritPt v2, MazeBench)
+  external/           current hand-collected benchmark tables as CSV + INDEX.csv (source and date per table)
+  external/2026-11-18/  the tables used on 2026-11-18, frozen (incl. the Vals tests)
 
 results/
-  final/      leaderboard_all_models.csv (258 models, S2/S4/S5/S4-noSpire), bootstrap_S4_summary.csv, bootstrap_S5_summary.csv
-  original/   outputs exactly as produced during the sessions (res*.json, boot*.json, logs)
+  final/      leaderboard_all_models.csv (272 models, S2/S4/S5/S6/S4-noSpire), bootstrap_S4_summary.csv, bootstrap_S5_summary.csv
+  original/   outputs exactly as produced during the sessions (res*.json, boot*.json, loo*.txt, repl8.json, logs)
   rerun/      created by reproduce.sh
 
-captures/     raw page captures and browser extracts that back the numbers (see SOURCES.md)
+captures/     raw page captures and browser extracts that back the numbers (see SOURCES.md); not in the public repo
 ```
 
 ## Reproduce
 
 ```bash
 pip install -r requirements.txt
-./reproduce.sh            # about 5-10 minutes on 4 cores; outputs in results/rerun/
+./reproduce.sh            # about 2-3 minutes on 4 cores; outputs in results/rerun/
 # or just the headline:
-cd code && python3 run6.py
+cd code && python3 run8.py
 ```
 
-Re-running `run4.py`, `run5.py`, `run6.py` and `run7.py` reproduces `results/original/res4-7.json` exactly. This was checked before archiving.
+Re-running `run8.py` and `boot8.py` reproduces `results/original/res8.json`, `loo8.txt`, `repl8.json` and `boot8_*.json` exactly (fixed seeds). The 2026-11-18 scripts (`run4.py` to `run7.py`) still reproduce `res4-7.json`.
 
 ## Updating later
 
-1. Download a fresh `eci_scores.csv` and `eci_benchmarks.csv` from Epoch into a new `data/epoch_<date>/` and point `paths.EP3` at it. If Epoch adds rows, rebuild `O` in `run5.py` from the new file.
-2. Add new scores to the dicts in `run6.py`, for example GPT-6.2 on TB 4.1, MKA or MathArena once they are published.
-3. Run `run6.py`, then `boot6.py S4 40 <seed>` for seeds 1–4, then `export_tables.py`.
+1. Download fresh `eci_scores.csv` and `eci_benchmarks.csv` from https://epoch.ai/data into a new `data/epoch_<date>/` (save the second as `eci_bench.csv`) and add a path to `paths.py`.
+2. Copy `run8.py` to a new `run<N>.py`, point it at the new folder, and re-read every table in it. Replace a table whole when its benchmark publishes a new version that re-runs models; never mix versions.
+3. Run it, then the bootstrap (`boot<N>.py S4 40 <seed>` and `S5` for seeds 1–4), `loo` and `repl`; copy the outputs into `results/original/`, update `export_tables.py` and run it, then `python3 site/build_data.py`.
 
 ## Decisions log
 
@@ -87,3 +93,9 @@ Re-running `run4.py`, `run5.py`, `run6.py` and `run7.py` reproduces `results/ori
   - Saturated benchmarks stay in. S5 and S6 do not change the ranking, and keeping them preserves coverage.
   - Vals Index is not added. It is a GDP-weighted composite, overlaps with TB, and its legal and tax parts barely track general capability. Code Migration v1.1 is the only component worth considering.
   - Vals RSI Index is tracked separately.
+- **2026-12-17:**
+  - Refresh on Epoch's 2026-12-17 data (15 new models, CritPt v2 and MazeBench, Epoch's refit of every official score). S4 stays the standard.
+  - AA-3D v1.0 → v2.0 and Chartography v1.0 → v1.1: both boards were re-run, so each table is replaced whole.
+  - FrontierCode 2.0 moves to Cognition's rescored board for every model. The 2026-11-18 table mixed the pre-rescore scale with GPT-6.2's new-scale launch numbers.
+  - GPT-6.3 Astra's ARC-AGI-1/-2 rows come from the ARC Prize leaderboard until Epoch adds them (as was done for GPT-6.2 on 2026-11-17).
+  - The Vals tests are not re-run; they stay a 2026-11-18 result.

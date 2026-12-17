@@ -4,16 +4,19 @@
 
 The CCI is the [Epoch Capabilities Index](https://epoch.ai/eci) (ECI) re-fit on Epoch's own data, on the same scale, with outdated benchmark versions replaced by current ones and eight newer frontier benchmarks added. It is an independent re-implementation and is **not affiliated with Epoch AI**.
 
-Snapshot: **2026-11-18**.
+Snapshot: **2026-12-17** (previous: 2026-11-18).
 
 | # | Model | Epoch ECI | CCI (S4) |
 |---|---|---|---|
-| 1 | Claude Fable 5.2 | 173.50 | **172.57** |
-| 2 | GPT-6.2 Astra | 174.17 | **171.27** |
-| 3 | Gemini 4 Carbon | 169.78 | **169.32** |
-| 4 | GPT-6.2 Sol | — | **169.07** |
+| 1 | GPT-6.3 Astra | 175.08 | **171.87** |
+| 2 | Claude Fable 5.2 | 172.06 | **170.65** |
+| 3 | GPT-6.2 Astra | 170.54 | **168.59** |
+| 4 | Gemini 4 Neon | 170.48 | **168.55** |
+| 5 | Gemini 4 Carbon | 168.64 | **167.40** |
 
-On Epoch's benchmark set, GPT-6.2 Astra and Fable 5.2 are tied, and the tie rests mostly on one benchmark (SpireClimb). On the current set, Fable 5.2 leads by 1.30 points and holds #1 in 93% of 160 bootstrap resamples.
+GPT-6.3 Astra (released 2026-12-11) is #1 on both. Epoch puts it 3.02 points ahead of Fable 5.2; on the current benchmark set the lead is 1.22 points, and Astra holds #1 in 93% of 160 bootstrap resamples. Gemini 4 Neon debuts in a dead heat with GPT-6.2 Astra for #3 (51% vs 49%).
+
+What changed since 2026-11-18: 15 models joined Epoch's data, Epoch added two benchmarks (CritPt v2, MazeBench) and refit its official scores, and every added benchmark table was re-read. AA-3D and Chartography moved to new versions (v2, v1.1), so those tables were replaced whole.
 
 ## What's in the repo
 
@@ -28,8 +31,8 @@ site/                       the website (static HTML/CSS/JS, no build step, no d
   build_data.py             builds data.js from the archive
 eci-custom-2026-11-18/      the analysis archive: data, fitting code, results, methodology
   README.md, METHODOLOGY.md, RESULTS.md, SOURCES.md
-  code/                     2PL IRT fit, scenarios, bootstrap
-  data/                     Epoch snapshots + hand-collected benchmark tables
+  code/                     2PL IRT fit, scenarios, bootstrap (run8.py is the current headline)
+  data/                     Epoch snapshots + hand-collected benchmark tables (older tables in data/external/2026-11-18/)
   results/                  final tables and the original run outputs
 index.html                  redirects to site/
 ```
@@ -60,6 +63,7 @@ After editing site files, bump the `?v=` numbers in `site/index.html` so browser
 - Anchored like ECI: Claude 3.5 Sonnet = 130, GPT-5 = 150.
 - Each scenario is reported relative to Epoch's official score, so a CCI value reads as "Epoch's score, shifted by how much the benchmark changes move this model".
 - Bootstrap: 160 refits, each dropping a random 20% of benchmarks.
+- When a benchmark publishes a new version that re-runs its models, the whole table is replaced; versions are never mixed.
 
 Full details: [`eci-custom-2026-11-18/METHODOLOGY.md`](eci-custom-2026-11-18/METHODOLOGY.md).
 

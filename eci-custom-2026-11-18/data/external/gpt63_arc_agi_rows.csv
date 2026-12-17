@@ -1,0 +1,3 @@
+model,benchmark,performance
+GPT-6.3 Astra,ARC-AGI,0.985
+GPT-6.3 Astra,ARC-AGI-2,0.958

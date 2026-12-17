@@ -1,0 +1,68 @@
+{
+ "O official replication": {
+  "GPT-6.3 Astra": 175.08,
+  "Claude Fable 5.2": 172.3,
+  "GPT-6.2 Astra": 172.04,
+  "Gemini 4 Neon": 172.51
+ },
+ "O -SpireClimb": {
+  "GPT-6.3 Astra": 175.0,
+  "Claude Fable 5.2": 174.09,
+  "GPT-6.2 Astra": 171.45,
+  "Gemini 4 Neon": 171.23
+ },
+ "O -MirrorCode": {
+  "GPT-6.3 Astra": 174.7,
+  "Claude Fable 5.2": 171.74,
+  "GPT-6.2 Astra": 172.13,
+  "Gemini 4 Neon": 172.77
+ },
+ "O -CritPt v2": {
+  "GPT-6.3 Astra": 176.37,
+  "Claude Fable 5.2": 173.05,
+  "GPT-6.2 Astra": 172.81,
+  "Gemini 4 Neon": 173.4
+ },
+ "O -MazeBench": {
+  "GPT-6.3 Astra": 175.05,
+  "Claude Fable 5.2": 172.21,
+  "GPT-6.2 Astra": 172.1,
+  "Gemini 4 Neon": 172.65
+ },
+ "O -EBR-bench": {
+  "GPT-6.3 Astra": 173.91,
+  "Claude Fable 5.2": 172.1,
+  "GPT-6.2 Astra": 171.71,
+  "Gemini 4 Neon": 172.03
+ },
+ "O -Chess Puzzles": {
+  "GPT-6.3 Astra": 175.35,
+  "Claude Fable 5.2": 172.8,
+  "GPT-6.2 Astra": 172.54,
+  "Gemini 4 Neon": 172.91
+ },
+ "O -saturated": {
+  "GPT-6.3 Astra": 174.22,
+  "Claude Fable 5.2": 171.47,
+  "GPT-6.2 Astra": 171.24,
+  "Gemini 4 Neon": 171.7
+ },
+ "O +ARC (ARC Prize rows)": {
+  "GPT-6.3 Astra": 175.05,
+  "Claude Fable 5.2": 172.29,
+  "GPT-6.2 Astra": 172.03,
+  "Gemini 4 Neon": 172.5
+ },
+ "S4": {
+  "GPT-6.3 Astra": 171.87,
+  "Claude Fable 5.2": 170.89,
+  "GPT-6.2 Astra": 170.09,
+  "Gemini 4 Neon": 170.57
+ },
+ "S5": {
+  "GPT-6.3 Astra": 169.79,
+  "Claude Fable 5.2": 168.82,
+  "GPT-6.2 Astra": 168.06,
+  "Gemini 4 Neon": 168.55
+ }
+}

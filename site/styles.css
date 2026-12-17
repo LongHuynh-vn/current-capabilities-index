@@ -142,6 +142,9 @@ h3 { font-size: 16px; margin: 0 0 2px; font-weight: 620; }
 .card-head .titles { flex: 1; min-width: 0; }
 .card-head .sub { color: var(--text-secondary); font-size: 14px; margin: 2px 0 0; }
 .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+.changes { margin: 8px 0 0; padding-left: 18px; color: var(--text-secondary); font-size: 13.5px; line-height: 1.5; }
+.changes li + li { margin-top: 6px; }
+.changes strong { color: var(--text-primary); font-weight: 600; }
 .chart { position: relative; width: 100%; }
 .chart svg { display: block; overflow: visible; }
 

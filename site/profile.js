@@ -208,7 +208,7 @@
     tile(tiles, 'S4 gap', s4a != null && s4b != null ? sgn(s4a - s4b) : '—', `${fmt(s4a)} vs ${fmt(s4b)}`);
     tile(tiles, 'Epoch gap', ea != null && eb != null ? sgn(ea - eb) : '—', `${fmt(ea)} vs ${fmt(eb)}`);
     const pair = D.pair.keys.includes(a) && D.pair.keys.includes(b) ? D.pair.P[D.pair.keys.indexOf(a)][D.pair.keys.indexOf(b)] : null;
-    tile(tiles, `P(${App.short(a)} ahead)`, pair != null ? (pair * 100).toFixed(0) + '%' : '—', pair != null ? 'share of 160 resamples' : 'only for the top 7 models');
+    tile(tiles, `P(${App.short(a)} ahead)`, pair != null ? (pair * 100).toFixed(0) + '%' : '—', pair != null ? `share of ${D.nboot} resamples` : 'only for the top 7 models');
 
     if (LB[a] && LB[b]) {
       h('h3', { text: 'Score under each scenario' }, body);

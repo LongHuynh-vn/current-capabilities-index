@@ -3,7 +3,8 @@
   'use strict';
   const D = window.ECI;
   const NS = 'http://www.w3.org/2000/svg';
-  const FABLE = 'Claude Fable 5.2', ASTRA = 'GPT-6.2 Astra';
+  // leader and runner-up in S4 (set by build_data.py); the gap, replication and leave-one-out views compare these two
+  const LA = D.lead.a, LB = D.lead.b;
 
   // ---------------------------------------------------------------- helpers
   function s(tag, attrs, parent) {
@@ -253,7 +254,7 @@
 
   // ---------------------------------------------------------------- tiles
   function renderTiles() {
-    const f = T[FABLE], a = T[ASTRA], el = $('tiles');
+    const a = T[LA], b = T[LB], el = $('tiles');
     el.replaceChildren();
     const tile = (cls, label, value, sub, sw) => {
       const t = h('div', { class: 'tile ' + cls }, el);
@@ -263,9 +264,9 @@
       h('div', { class: 'value', text: value }, t);
       h('div', { class: 'sub', text: sub }, t);
     };
-    tile('hero-tile', 'Claude Fable 5.2, CCI', fmt(f.S4), `Epoch official ${fmt(f.official)}`, colorOf(FABLE));
-    tile('', 'Lead over GPT-6.2 Astra', sgn(f.S4 - a.S4), `On Epoch's set: ${sgn(f.official - a.official)} (Astra ahead)`);
-    tile('', 'Holds #1 when resampled', pct(f.rank4[0]), `of ${D.nboot} resamples, 20% of benchmarks dropped each`);
+    tile('hero-tile', `${LA}, CCI`, fmt(a.S4), `Epoch official ${fmt(a.official)}`, colorOf(LA));
+    tile('', `Lead over ${short(LB)}`, sgn(a.S4 - b.S4), `On Epoch's set: ${sgn(a.official - b.official)}`);
+    tile('', 'Holds #1 when resampled', pct(a.rank4[0]), `of ${D.nboot} resamples, 20% of benchmarks dropped each`);
     tile('', 'Benchmarks in S4', String(D.nbenchS4), `${D.nobsS4.toLocaleString()} scores across ${D.nmodelsS4} models`);
   }
 
@@ -293,7 +294,7 @@
     const orgBox = h('span', { class: 'item', style: 'margin-left:auto;gap:12px' }, lg);
     ORGS.slice(0, 3).forEach((o) => { const it = h('span', { class: 'item' }, orgBox); const k = h('span', { class: 'key-dot' }, it); k.style.background = `var(${o.v})`; h('span', { text: o.label }, it); });
 
-    const el = $('lb-chart'), W = width(el), nar = isNarrow();
+    const el = $('lb-chart'), W = width(el), nar = isNarrow() || W < 520;   // also narrow when the card is, e.g. mid-resize
     const L = nar ? 112 : 186, R = nar ? 50 : 150, top = 26, rh = 30;
     const rows = D.tracked.filter((t) => passes(t.m)).sort((a, b) => b[lbScen] - a[lbScen]);
     if (!rows.length) { lbState = null; emptyIn(el); return; }
@@ -508,10 +509,13 @@
     const layout = items.map((it) => { const o = { it, y }; y += it.header ? 30 : rh; return o; });
     const Hh = y + 26;
     const svg = svgIn(el, W, Hh, opts.label);
-    const m = Math.max(...items.filter((i) => !i.header).map((i) => Math.abs(i.v))) * 1.12 + 0.2;
-    const lo = opts.lo != null ? opts.lo : -m, hi = opts.hi != null ? opts.hi : m;
+    // fit the domain to the data (zero always included) so one-sided results don't leave half the chart empty
+    const vals = items.filter((i) => !i.header).map((i) => i.v);
+    const mx = Math.max(0, ...vals), mn = Math.min(0, ...vals), pad = (mx - mn) * 0.12 + 0.2;
+    const lo = opts.lo != null ? opts.lo : mn - pad, hi = opts.hi != null ? opts.hi : mx + pad;
     const x = lin(lo, hi, L + 8, W - 44);
-    xAxis(svg, x, top, y, niceTicks(lo, hi, nar ? 4 : 8), (t) => sgn(t, Number.isInteger(t) ? 0 : 1).replace('+0', '0'), true);
+    const nTicks = Math.max(2, Math.min(nar ? 4 : 8, Math.floor((W - L - 52) / 64)));   // ~64px per tick label
+    xAxis(svg, x, top, y, niceTicks(lo, hi, nTicks), (t) => sgn(t, Number.isInteger(t) ? 0 : 1).replace('+0', '0'), true);
     s('line', { x1: x(0), x2: x(0), y1: top, y2: y, class: 'baseline', style: 'stroke-width:1.5' }, svg);
     layout.forEach(({ it, y }) => {
       if (it.header) {
@@ -529,33 +533,34 @@
     });
   }
 
+  const SA = short(LA), SB = short(LB), GAPL = `${SA} − ${SB}`;
+  const gapColor = (v) => v >= 0 ? colorOf(LA) : colorOf(LB);
   function gapItems() {
     const out = [];
-    const R5 = {}; D.repl.forEach((r) => { R5[r.name] = r; });
-    const g = (r) => r.fable - r.astra;
+    const RP = {}; D.repl.forEach((r) => { RP[r.name] = r; });
+    const vs = `${SA} vs ${SB}`;
     out.push({ header: "Epoch's benchmark set" });
-    out.push({ l: 'Epoch official ECI', v: T[FABLE].official - T[ASTRA].official, extra: [{ v: `${fmt(T[FABLE].official)} vs ${fmt(T[ASTRA].official)}`, l: 'Fable vs Astra' }] });
-    [['O official replication', 'Our replication of Epoch\'s set'], ['O -SpireClimb', '… without SpireClimb'], ['O -MirrorCode', '… without MirrorCode'],
-      ['O -Spire -Mirror', '… without both'], ['O -saturated', '… without saturated benchmarks']].forEach(([k, l]) => {
-      if (R5[k]) out.push({ l, v: g(R5[k]), extra: [{ v: `${fmt(R5[k].fable)} vs ${fmt(R5[k].astra)}`, l: 'raw fit, Fable vs Astra' }] });
+    out.push({ l: 'Epoch official ECI', v: T[LA].official - T[LB].official, extra: [{ v: `${fmt(T[LA].official)} vs ${fmt(T[LB].official)}`, l: vs }] });
+    [['O official replication', 'Our replication of Epoch\'s set'], ['O -SpireClimb', '… without SpireClimb'], ['O -EBR-bench', '… without EBR-bench'],
+      ['O -Chess Puzzles', '… without Chess Puzzles'], ['O -MirrorCode', '… without MirrorCode'], ['O -CritPt v2', '… without CritPt v2'],
+      ['O -MazeBench', '… without MazeBench'], ['O -saturated', '… without saturated benchmarks'],
+      ['O +ARC (ARC Prize rows)', `… with ${SA}'s ARC Prize rows`]].forEach(([k, l]) => {
+      if (RP[k]) out.push({ l, v: RP[k].a - RP[k].b, extra: [{ v: `${fmt(RP[k].a)} vs ${fmt(RP[k].b)}`, l: 'raw fit, ' + vs }] });
     });
     out.push({ header: 'CCI scenarios (adjusted relative to Epoch)' });
     SCEN.slice().sort((a, b) => ['S2', 'S4', 'S5', 'S6', 'noSpire'].indexOf(a.k) - ['S2', 'S4', 'S5', 'S6', 'noSpire'].indexOf(b.k)).forEach((sc) => {
-      out.push({ l: sc.long.split(':')[0] + (sc.k === 'S4' ? ' (headline)' : sc.k === 'S2' ? ' (version swaps only)' : sc.k === 'S5' ? ' (− saturated)' : sc.k === 'S6' ? ' (− near-saturated)' : ''), v: T[FABLE][sc.k] - T[ASTRA][sc.k], strong: sc.k === 'S4',
-        extra: [{ v: `${fmt(T[FABLE][sc.k])} vs ${fmt(T[ASTRA][sc.k])}`, l: 'Fable vs Astra' }] });
+      out.push({ l: sc.long.split(':')[0] + (sc.k === 'S4' ? ' (headline)' : sc.k === 'S2' ? ' (version swaps only)' : sc.k === 'S5' ? ' (− saturated)' : sc.k === 'S6' ? ' (− near-saturated)' : ''), v: T[LA][sc.k] - T[LB][sc.k], strong: sc.k === 'S4',
+        extra: [{ v: `${fmt(T[LA][sc.k])} vs ${fmt(T[LB][sc.k])}`, l: vs }] });
     });
-    out.push({ header: 'Vals AI tests (not adopted)' });
-    const VL = { 'S4+ValsIndex': 'S4 + Vals Index v2.2', 'S4+Vals comps': 'S4 + 6 Vals components', 'S4+RSI': 'S4 + Vals RSI Index', 'S4+comps+RSI': 'S4 + components + RSI' };
-    D.vals.forEach((r) => { if (VL[r.name]) out.push({ l: VL[r.name], v: r[FABLE] - r[ASTRA], extra: [{ v: `${fmt(r[FABLE])} vs ${fmt(r[ASTRA])}`, l: 'Fable vs Astra' }] }); });
     return out;
   }
   function renderGap() {
-    legend($('gap-legend'), [{ l: 'Fable 5.2 ahead', cls: 'key-rect', c: 'var(--org-anthropic)' }, { l: 'GPT-6.2 Astra ahead', cls: 'key-rect', c: 'var(--org-openai)' }]);
-    divBars($('gap-chart'), gapItems(), { label: 'Bar chart of Fable minus Astra gap by variant', unit: 'Fable − Astra', color: (v) => v >= 0 ? 'var(--org-anthropic)' : 'var(--org-openai)' });
+    legend($('gap-legend'), [{ l: `${SA} ahead`, cls: 'key-rect', c: colorOf(LA) }, { l: `${SB} ahead`, cls: 'key-rect', c: colorOf(LB) }]);
+    divBars($('gap-chart'), gapItems(), { label: `Bar chart of the ${GAPL} gap by variant`, unit: GAPL, color: gapColor });
   }
   TABLES.gap = (box) => makeTable(box, [
     { l: 'Variant', f: (r) => r.l },
-    { l: 'Fable − Astra', num: true, f: (r) => sgn(r.v) },
+    { l: GAPL, num: true, f: (r) => sgn(r.v) },
     { l: 'Scores', num: true, f: (r) => r.extra ? r.extra[0].v : '' },
   ], gapItems().filter((i) => !i.header));
 
@@ -569,20 +574,31 @@
       { l: 'Scenario', f: (r) => r.l },
       { l: 'Benchmarks', num: true, f: (r) => String(D.nbench[r.k]) },
       ...[0, 1, 2, 3].map((i) => ({ l: '#' + (i + 1), f: (r) => `${short(r.top[i].m)}  ${fmt(r.top[i][r.k])}`, sw: (r) => colorOf(r.top[i].m) })),
-      { l: 'Fable − Astra', num: true, f: (r) => sgn(T[FABLE][r.k] - T[ASTRA][r.k]) },
+      { l: GAPL, num: true, f: (r) => sgn(T[LA][r.k] - T[LB][r.k]) },
     ], rows);
   }
 
   // ---------------------------------------------------------------- leave-one-out + SpireClimb
+  const LOO_SETS = [{ k: 'O', l: "Epoch's set" }, { k: 'S4', l: 'S4' }];
+  let looSet = 'O';
+  const looRows = () => (looSet === 'O' ? D.loo : D.looS4).slice().sort((a, b) => a.d - b.d);
   function renderLoo() {
-    legend($('loo-legend'), [{ l: 'Removal favors Fable 5.2', cls: 'key-rect', c: 'var(--org-anthropic)' }, { l: 'Removal favors GPT-6.2 Astra', cls: 'key-rect', c: 'var(--org-openai)' }]);
-    const items = D.loo.slice().sort((a, b) => a.d - b.d).map((r) => ({ l: r.b, v: r.d, strong: Math.abs(r.d) > 1 }));
-    divBars($('loo-chart'), items, { L: 200, label: 'Leave-one-benchmark-out gap changes', unit: 'change in Astra − Fable gap', color: (v) => v <= 0 ? 'var(--org-anthropic)' : 'var(--org-openai)' });
+    segmented($('loo-set'), LOO_SETS, looSet, (k) => { looSet = k; renderLoo(); refreshTable('loo'); });
+    $('loo-sub').textContent = `Change in the ${GAPL} gap (${sgn(D.looBase[looSet])} in a raw fit) when one benchmark is removed from ${looSet === 'O' ? "Epoch's set" : 'S4'}.`;
+    legend($('loo-legend'), [{ l: `Removal favors ${SB}`, cls: 'key-rect', c: colorOf(LB) }, { l: `Removal favors ${SA}`, cls: 'key-rect', c: colorOf(LA) }]);
+    const items = looRows().map((r) => ({ l: r.b, v: r.d, strong: Math.abs(r.d) > 0.75 }));
+    divBars($('loo-chart'), items, { L: 200, label: 'Leave-one-benchmark-out gap changes', unit: `change in ${GAPL} gap`, color: (v) => v <= 0 ? colorOf(LB) : colorOf(LA) });
+    const sp = D.loo.find((r) => r.b === 'SpireClimb'), sb = BENCH['SpireClimb'];
+    const score = (m) => { const o = sb && sb.obs.find(([mm]) => mm === m); return o ? (o[1] * 100).toFixed(1) + '%' : null; };
+    const top = sb ? sb.obs[0] : null;
+    $('spire-note').textContent = sp ? `Removing SpireClimb from Epoch's set moves the gap by ${sgn(sp.d)} points, the largest single change. ` +
+      `${LA} has ${score(LA) ? 'a SpireClimb score of ' + score(LA) : 'no SpireClimb score'}; ${LB} scores ${score(LB) || 'nothing'}` +
+      (top ? `, against ${(top[1] * 100).toFixed(1)}% for ${top[0]}` : '') + '. Epoch notes that these games may be training targets for labs.' : '';
   }
   TABLES.loo = (box) => makeTable(box, [
     { l: 'Benchmark removed', f: (r) => r.b },
-    { l: 'Change in Astra − Fable gap', num: true, f: (r) => sgn(r.d) },
-  ], D.loo.slice().sort((a, b) => a.d - b.d));
+    { l: `Change in ${GAPL} gap`, num: true, f: (r) => sgn(r.d) },
+  ], looRows());
 
   function hBars(el, rows, opts) {
     const W = width(el), nar = isNarrow();
@@ -598,7 +614,7 @@
       const g = s('g', { class: 'row' }, svg);
       s('rect', { x: 0, y: y + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
       const t = s('text', { x: 0, y: y + rh / 2 + 4, class: r.strong ? 'lbl-1 lbl-strong' : 'lbl-2', text: r.l }, g);
-      if (r.tag) s('tspan', { class: 'lbl', dx: 6, text: r.tag }, t);
+      if (r.tag && !nar) s('tspan', { class: 'lbl', dx: 6, text: r.tag }, t);   // tags stay in the tooltip and table on phones
       s('path', { d: hbar(x(0), x(Math.max(r.v, 0)), y + (rh - bh) / 2, bh), style: `fill:${r.c};${r.dim ? 'opacity:0.45' : ''}`, class: 'lift' }, g);
       s('text', { x: x(Math.max(r.v, 0)) + 6, y: y + rh / 2 + 4, class: 'lbl-num', text: opts.val(r.v) }, g);
       bindTip(g, () => opts.tip(r), true);
@@ -607,9 +623,10 @@
   }
   function renderSpire() {
     const b = BENCH['SpireClimb'];
+    $('spire-sub').textContent = `Slay the Spire 1 and 2 at max difficulty, played through a computer-use harness. ${b.n} models scored.`;
     const obs = b.obs.filter(([m]) => passes(m));
     if (!obs.length) { emptyIn($('spire-chart')); return; }
-    hBars($('spire-chart'), obs.map(([m, y]) => ({ l: m, v: y, c: colorOf(m), strong: m === FABLE || m === ASTRA, model: m })), {
+    hBars($('spire-chart'), obs.map(([m, y]) => ({ l: m, v: y, c: colorOf(m), strong: m === LA || m === LB, model: m })), {
       click: (r) => openProfile(r.model),
       label: 'SpireClimb scores by model', max: Math.max(0.5, b.best * 1.1), tick: (t) => Math.round(t * 100) + '%', val: (v) => (v * 100).toFixed(1) + '%',
       tip: (r) => ({ title: r.l, rows: [{ v: (r.v * 100).toFixed(1) + '%', l: 'SpireClimb', c: r.c }] }),
@@ -718,7 +735,7 @@
     });
     // label the two models the page is about, to the left of their dots, stacked so they never collide
     let prevY = -Infinity;
-    obs.filter((o) => o.m === FABLE || o.m === ASTRA).sort((a, c) => c.v - a.v).forEach((o) => {
+    obs.filter((o) => o.m === LA || o.m === LB).sort((a, c) => c.v - a.v).forEach((o) => {
       const ly = Math.max(y(o.v) + 4, prevY + 14);
       prevY = ly;
       s('line', { x1: x(o.c) - 6, x2: x(o.c) - 14, y1: y(o.v), y2: ly - 4, style: 'stroke:var(--muted);stroke-width:1' }, svg);
@@ -758,7 +775,7 @@
   let infoN = 20;
   function renderInfo() {
     const list = D.bench.filter(benchPasses);
-    segmented($('info-n'), [{ k: 20, l: 'Top 20' }, { k: 61, l: `All ${list.length}` }], infoN, (k) => { infoN = k; renderInfo(); });
+    segmented($('info-n'), [{ k: 20, l: 'Top 20' }, { k: 999, l: `All ${list.length}` }], infoN, (k) => { infoN = k; renderInfo(); });
     const rows = list.slice(0, infoN).map((b) => ({
       l: b.b, v: b.info, c: 'var(--bench)', dim: b.status !== 'active', b,
       tag: [b.group !== 'epoch' ? GROUP_LABEL[b.group] : '', STATUS_LABEL[b.status]].filter(Boolean).join(' · '),
@@ -838,6 +855,7 @@
     { l: 'S2', num: true, f: (r) => fmt(r.S2), k: (r) => r.S2 },
     { l: 'S4', num: true, f: (r) => fmt(r.S4), k: (r) => r.S4 },
     { l: 'S5', num: true, f: (r) => fmt(r.S5), k: (r) => r.S5 },
+    { l: 'S6', num: true, f: (r) => fmt(r.S6), k: (r) => r.S6 },
     { l: 'S4 − Spire', num: true, f: (r) => fmt(r.noSpire), k: (r) => r.noSpire },
     { l: 'S4 − Epoch', num: true, f: (r) => r.official != null ? sgn(r.S4 - r.official) : '—', k: (r) => r.official != null ? r.S4 - r.official : null },
   ];
@@ -871,7 +889,7 @@
     ], [
       ['O', String(D.nbench.O), "Epoch's official dataset (reproduces Epoch)"],
       ['S2', String(D.nbench.S2), 'Outdated versions removed; FrontierCode 2.0, ARC-AGI-3, Terminal-Bench 4.1 added'],
-      ['S4 (headline)', String(D.nbench.S4), 'S2 + HLE-Diamond, MKA, AA-3D, Chartography, RoboDojo Sim, Riemann-bench, MathArena, BenchCAD 2.1'],
+      ['S4 (headline)', String(D.nbench.S4), 'S2 + HLE-Diamond, MKA, AA-3D v2, Chartography v1.1, RoboDojo Sim, Riemann-bench, MathArena, BenchCAD 2.1'],
       ['S5', String(D.nbench.S5), 'S4 minus 7 saturated benchmarks (best frontier score 96–100%)'],
       ['S6', String(D.nbench.S6), 'S5 minus 5 near-saturated benchmarks (best frontier score ≥ ~92%)'],
       ['S4 − SpireClimb', String(D.nbench.noSpire), 'S4 without SpireClimb'],
@@ -886,11 +904,35 @@
     $('src-table').querySelectorAll('td:nth-child(4)').forEach((td) => { td.style.minWidth = '130px'; });
   }
 
+  // ---------------------------------------------------------------- what's new since the previous snapshot
+  function renderFresh() {
+    const rows = D.fresh.filter((r) => passes(r.m));
+    $('new-sub').textContent = `${D.fresh.length} models joined Epoch's data between ${D.prevSnapshot} and ${D.snapshot}. Rank is the model's place in the CCI (S4) among all ${D.leaderboard.length} models.`;
+    if (!rows.length) { emptyIn($('new-table')); } else {
+      makeTable($('new-table'), [
+        { l: 'Rank', num: true, f: (r) => String(r.rank) },
+        { l: 'Model', f: (r) => r.m, sw: (r) => colorOf(r.m) },
+        { l: 'Organization', f: (r) => r.org, cls: () => 'dim' },
+        { l: 'Released', f: (r) => r.date || '—', cls: () => 'dim' },
+        { l: 'Epoch', num: true, f: (r) => fmt(r.official) },
+        { l: 'CCI (S4)', num: true, f: (r) => fmt(r.S4) },
+        { l: 'Benchmarks', num: true, f: (r) => String(r.n) },
+      ], rows, { rowClick: (r) => openProfile(r.m) });
+    }
+    const moved = D.tracked.filter((t) => t.prevS4 != null && passes(t.m)).sort((a, b) => b.S4 - a.S4).slice(0, 8);
+    makeTable($('moved-table'), [
+      { l: 'Model', f: (r) => r.m, sw: (r) => colorOf(r.m) },
+      { l: D.prevSnapshot, num: true, f: (r) => fmt(r.prevS4) },
+      { l: D.snapshot, num: true, f: (r) => fmt(r.S4) },
+      { l: 'Change', num: true, f: (r) => sgn(r.S4 - r.prevS4) },
+    ], moved, { rowClick: (r) => openProfile(r.m) });
+  }
+
   function orgLegendAll() { document.querySelectorAll('.org-legend').forEach(orgLegend); }
 
   // ---------------------------------------------------------------- render + theme
   function renderCharts() {
-    renderTiles(); renderLeaderboard(); renderRidge(); renderRank(); renderPair(); renderGap(); renderScenTable();
+    renderTiles(); renderFresh(); renderLeaderboard(); renderRidge(); renderRank(); renderPair(); renderGap(); renderScenTable();
     renderLoo(); renderSpire(); renderExplorerControls(); renderScatter(); renderCurve(); renderInfo(); renderCoverage();
     App.charts.forEach((fn) => fn());
     orgLegendAll();
@@ -901,7 +943,7 @@
   Object.assign(App, {
     s, h, $, lin, niceTicks, fmt, sgn, pct, quantile, short, width, isNarrow, hbar, ORGS, orgKey, orgColor, colorOf, ORG,
     isDark, seq, div, inkOn, showTip, hideTip, bindTip, svgIn, legend, segmented, makeTable, TABLES, T, BENCH, emptyIn,
-    FABLE, ASTRA, SCEN, GROUP_LABEL, STATUS_LABEL, byS4,
+    LA, LB, SCEN, GROUP_LABEL, STATUS_LABEL, byS4,
   });
   const btn = $('theme-btn');
   const saved = localStorage.getItem('eci-theme');
