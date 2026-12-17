@@ -206,26 +206,42 @@
       h('span', { text: i.l }, it);
     });
   }
+  // Enter or Space activates a focusable row. preventDefault matters: opening the drawer moves focus to its Close
+  // button, and without it the same key press would go on to "click" that button and close the drawer again.
+  function onActivate(node, fn) {
+    node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+  }
   function segmented(el, opts, cur, onPick) {
+    // picking an option re-renders the toggle: keep keyboard focus on the button that was pressed
+    const at = [...el.children].indexOf(document.activeElement);
     el.replaceChildren();
     opts.forEach((o) => {
       const b = h('button', { type: 'button', text: o.l, 'aria-pressed': String(o.k === cur) }, el);
       b.addEventListener('click', () => onPick(o.k));
     });
+    if (at >= 0 && el.children[at]) el.children[at].focus();
   }
   function makeTable(el, cols, rows, opts) {
-    el.replaceChildren();
-    const t = h('table', null, el);
+    const t = h('table');
     const tr = h('tr', null, h('thead', null, t));
+    // sorting re-renders the table: remember which header had keyboard focus and give it back afterwards
+    const hadFocus = opts && opts.sort ? [...el.querySelectorAll('th')].indexOf(document.activeElement) : -1;
+    el.replaceChildren(t);
     cols.forEach((c, i) => {
       const th = h('th', { text: c.l, class: (c.num ? 'num ' : '') + (opts && opts.sort ? 'sortable' : '') }, tr);
-      if (opts && opts.sort) th.addEventListener('click', () => opts.sort(i));
+      if (opts && opts.sort) {
+        th.tabIndex = 0;
+        th.setAttribute('aria-sort', opts.sortCol === i ? (opts.sortDir > 0 ? 'ascending' : 'descending') : 'none');
+        th.addEventListener('click', () => opts.sort(i));
+        onActivate(th, () => opts.sort(i));
+        if (i === hadFocus) th.focus();
+      }
       if (opts && opts.sortCol === i) th.textContent = c.l + (opts.sortDir > 0 ? ' ↑' : ' ↓');
     });
     const tb = h('tbody', null, t);
     rows.forEach((r) => {
       const row = h('tr', null, tb);
-      if (opts && opts.rowClick) { row.className = 'clickable'; row.tabIndex = 0; row.addEventListener('click', () => opts.rowClick(r)); row.addEventListener('keydown', (e) => { if (e.key === 'Enter') opts.rowClick(r); }); }
+      if (opts && opts.rowClick) { row.className = 'clickable'; row.tabIndex = 0; row.addEventListener('click', () => opts.rowClick(r)); onActivate(row, () => opts.rowClick(r)); }
       cols.forEach((c) => {
         const v = c.f(r);
         const td = h('td', { class: (c.num ? 'num' : '') + (c.cls ? ' ' + c.cls(r) : '') }, row);
@@ -304,7 +320,7 @@
     ORGS.slice(0, 3).forEach((o) => { const it = h('span', { class: 'item' }, orgBox); const k = h('span', { class: 'key-dot' }, it); k.style.background = `var(${o.v})`; h('span', { text: o.label }, it); });
 
     const el = $('lb-chart'), W = width(el), nar = isNarrow() || W < 520;   // also narrow when the card is, e.g. mid-resize
-    const L = nar ? 112 : 186, R = nar ? 50 : 150, top = 26, rh = 30;
+    const L = nar ? 112 : 186, R = nar ? 50 : 150, top = 26, rh = isCompact() ? 32 : 30;
     const rows = D.tracked.filter((t) => passes(t.m)).sort((a, b) => b[lbScen] - a[lbScen]);
     if (!rows.length) { lbState = null; emptyIn(el); return; }
     const Hh = top + rows.length * rh + 26;
@@ -358,7 +374,7 @@
           };
         }, true);
         g.addEventListener('click', () => openProfile(t.m));
-        g.addEventListener('keydown', (e) => { if (e.key === 'Enter') openProfile(t.m); });
+        onActivate(g, () => openProfile(t.m));
       });
       lbState = { key, nodes };
     }
@@ -440,7 +456,10 @@
         ],
       }), true);
       g.classList.add('clickable');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', `${t.m}: open profile`);
       g.addEventListener('click', () => openProfile(t.m));
+      onActivate(g, () => openProfile(t.m));
     });
   }
   TABLES.ridge = (box) => makeTable(box, [
@@ -513,7 +532,9 @@
   // ---------------------------------------------------------------- diverging bar list
   function divBars(el, items, opts) {
     const W = width(el), nar = isNarrow();
-    const L = nar ? 150 : (opts.L || 250), rh = 26, bh = 14, top = 8;
+    // phones: the label column grows with the longest label, up to half the chart
+    const longest = Math.max(...items.filter((i) => !i.header).map((i) => i.l.length));
+    const L = nar ? Math.round(Math.min(Math.max(120, longest * 6.2 + 18), W * 0.5)) : (opts.L || 250), rh = 26, bh = 14, top = 8;
     let y = top;
     const layout = items.map((it) => { const o = { it, y }; y += it.header ? 30 : rh; return o; });
     const Hh = y + 26;
@@ -533,11 +554,13 @@
       }
       const g = s('g', { class: 'row' }, svg);
       s('rect', { x: 0, y: y + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
-      s('text', { x: 10, y: y + rh / 2 + 4, class: (it.strong ? 'lbl-1 lbl-strong' : 'lbl-2'), text: it.l }, g);
+      const lab = s('text', { x: 10, y: y + rh / 2 + 4, class: (it.strong ? 'lbl-1 lbl-strong' : 'lbl-2'), text: it.l }, g);
       const c = opts.color(it.v);
       s('path', { d: hbar(x(0), x(it.v), y + (rh - bh) / 2, bh), style: `fill:${c}`, class: 'lift' }, g);
       const tx = it.v >= 0 ? x(it.v) + 6 : x(it.v) - 6;
-      s('text', { x: tx, y: y + rh / 2 + 4, class: 'lbl-num' + (it.strong ? ' lbl-strong' : ''), 'text-anchor': it.v >= 0 ? 'start' : 'end', text: sgn(it.v) }, g);
+      const num = s('text', { x: tx, y: y + rh / 2 + 4, class: 'lbl-num' + (it.strong ? ' lbl-strong' : ''), 'text-anchor': it.v >= 0 ? 'start' : 'end', text: sgn(it.v) }, g);
+      // the label may run up to the zero line, or up to the value when the bar points left; past that it is trimmed
+      fitText(lab, (it.v >= 0 ? x(0) : tx - (num.getComputedTextLength() || 34)) - 8 - 10);
       bindTip(g, () => ({ title: it.l, rows: [{ v: sgn(it.v), l: opts.unit, c }, ...(it.extra || [])] }), true);
     });
   }
@@ -611,7 +634,7 @@
 
   function hBars(el, rows, opts) {
     const W = width(el), nar = isNarrow();
-    const L = nar ? 120 : (opts.L || 170), rh = opts.rh || 24, bh = opts.bh || 12, top = 6;
+    const L = opts.L || (nar ? 120 : 170), rh = opts.click && isCompact() ? 32 : (opts.rh || 24), bh = opts.bh || 12, top = 6;
     const Hh = top + rows.length * rh + 24;
     const svg = svgIn(el, W, Hh, opts.label);
     const max = opts.max || Math.max(...rows.map((r) => r.v)) * 1.08;
@@ -623,11 +646,15 @@
       const g = s('g', { class: 'row' }, svg);
       s('rect', { x: 0, y: y + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
       const t = s('text', { x: 0, y: y + rh / 2 + 4, class: r.strong ? 'lbl-1 lbl-strong' : 'lbl-2', text: r.l }, g);
-      if (r.tag && !nar) s('tspan', { class: 'lbl', dx: 6, text: r.tag }, t);   // tags stay in the tooltip and table on phones
+      fitText(t, L - 8);
+      if (r.tag && !nar) {   // tags stay in the tooltip and table on phones, and wherever they would reach the bar
+        const tag = s('tspan', { class: 'lbl', dx: 6, text: r.tag }, t);
+        if (t.getComputedTextLength() > L - 8) tag.remove();
+      }
       s('path', { d: hbar(x(0), x(Math.max(r.v, 0)), y + (rh - bh) / 2, bh), style: `fill:${r.c};${r.dim ? 'opacity:0.45' : ''}`, class: 'lift' }, g);
       s('text', { x: x(Math.max(r.v, 0)) + 6, y: y + rh / 2 + 4, class: 'lbl-num', text: opts.val(r.v) }, g);
       bindTip(g, () => opts.tip(r), true);
-      if (opts.click) { g.style.cursor = 'pointer'; g.addEventListener('click', () => opts.click(r)); g.addEventListener('keydown', (e) => { if (e.key === 'Enter') opts.click(r); }); }
+      if (opts.click) { g.style.cursor = 'pointer'; g.addEventListener('click', () => opts.click(r)); onActivate(g, () => opts.click(r)); }
     });
   }
   function renderSpire() {
@@ -730,7 +757,9 @@
     if (b.D > xlo && b.D < xhi) {
       s('line', { x1: x(b.D), x2: x(b.D), y1: y(0.5), y2: Hh - B, style: 'stroke:var(--bench);stroke-width:1' }, svg);
       s('line', { x1: L, x2: x(b.D), y1: y(0.5), y2: y(0.5), style: 'stroke:var(--bench);stroke-width:1;opacity:0.5' }, svg);
-      s('text', { x: x(b.D) + 5, y: Hh - B - 6, class: 'lbl', text: `D = ${fmt(b.D, 1)}` }, svg);
+      // the label sits right of its line unless the frontier marker would cut through it
+      const gapR = x(172) - x(b.D), flip = gapR > 0 && gapR < 76;
+      s('text', { x: x(b.D) + (flip ? -5 : 5), y: Hh - B - 6, class: 'lbl lbl-halo', 'text-anchor': flip ? 'end' : 'start', text: `D = ${fmt(b.D, 1)}` }, svg);
     }
     s('line', { x1: x(172), x2: x(172), y1: top, y2: Hh - B, style: 'stroke:var(--text-secondary);stroke-width:1;opacity:0.6' }, svg);
     s('text', { x: x(172) - 4, y: top + 10, class: 'lbl', 'text-anchor': 'end', text: '172' }, svg);
@@ -748,7 +777,7 @@
       const ly = Math.max(y(o.v) + 4, prevY + 14);
       prevY = ly;
       s('line', { x1: x(o.c) - 6, x2: x(o.c) - 14, y1: y(o.v), y2: ly - 4, style: 'stroke:var(--muted);stroke-width:1' }, svg);
-      s('text', { x: x(o.c) - 16, y: ly, class: 'lbl-2', 'text-anchor': 'end', text: short(o.m) }, svg);
+      s('text', { x: x(o.c) - 16, y: ly, class: 'lbl-2 lbl-halo', 'text-anchor': 'end', text: short(o.m) }, svg);
     });
     const hl = s('circle', { r: 8, style: 'fill:none;stroke:var(--text-primary);stroke-width:1.5;opacity:0' }, svg);
     const ov = s('rect', { x: L, y: top, width: W - L - R, height: Hh - B - top, class: 'hit' }, svg);
@@ -790,7 +819,7 @@
       tag: [b.group !== 'epoch' ? GROUP_LABEL[b.group] : '', STATUS_LABEL[b.status]].filter(Boolean).join(' · '),
     }));
     hBars($('info-chart'), rows, {
-      L: isNarrow() ? 150 : 330, rh: 24, label: 'Bar chart of frontier information by benchmark', val: (v) => v.toFixed(2),
+      L: isNarrow() ? 150 : Math.min(330, Math.round(width($('info-chart')) * 0.42)), rh: 24, label: 'Bar chart of frontier information by benchmark', val: (v) => v.toFixed(2),
       tip: (r) => ({ title: r.l, rows: [{ v: r.v.toFixed(2), l: 'information at 172 (×1000)', c: 'var(--bench)' }, { v: fmt(r.b.D, 1), l: 'difficulty' }, { v: fmt(r.b.a, 3), l: 'slope' }, { v: (r.b.best * 100).toFixed(1) + '%', l: 'best score' }] }),
       click: (r) => { selectBench(r.l); document.getElementById('benchmarks').scrollIntoView({ behavior: 'smooth' }); },
     });
