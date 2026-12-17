@@ -109,6 +109,7 @@ pre {
   border-radius: 8px; height: 32px; padding: 0 10px; cursor: pointer; font: inherit; font-size: 13px;
 }
 .icon-btn:hover { color: var(--text-primary); }
+.nav-btn { display: none; }
 
 /* ---------- layout ---------- */
 main { max-width: 1160px; margin: 0 auto; padding: 0 24px 96px; }
@@ -428,9 +429,22 @@ tbody tr.clickable:hover td { background: var(--surface-2); }
   .tl-foot { flex-wrap: wrap; }
   .tl-foot .spacer { display: none; }
   .popover { position: fixed; left: 12px; right: 12px; top: 120px; }
-  /* nav scrolls sideways here: fade the right edge so the hidden links are discoverable */
-  .topbar nav { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  .topbar-inner { padding: 0 14px; gap: 12px; }
+  /* section links move into a panel under the top bar, opened by the "Sections" button */
+  html { scroll-padding-top: 68px; }
+  .topbar-inner { padding: 0 14px; gap: 8px; }
+  .nav-btn { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; }
+  .nav-btn::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+  .nav-btn[aria-expanded="true"] { color: var(--text-primary); border-color: var(--text-secondary); }
+  .nav-btn[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+  .topbar nav {
+    display: none; position: absolute; top: 50px; left: 14px; right: 14px; z-index: 30;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px;
+    max-height: calc(100vh - 66px); overflow-y: auto;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+  }
+  .topbar nav.open { display: grid; }
+  .topbar nav a { padding: 9px 12px; color: var(--text-primary); }
   /* tile captions carry numbers: wrap instead of cutting them off with an ellipsis */
   .stat-row .tile .sub { white-space: normal; }
   /* timeline header: tools drop under the title so the description gets the full width */

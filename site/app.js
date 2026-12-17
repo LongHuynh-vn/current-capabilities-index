@@ -964,6 +964,21 @@
     document.querySelectorAll('[data-profile]').forEach((b) => b.addEventListener('click', () => openProfile(b.dataset.profile)));
     document.querySelectorAll('[data-compare]').forEach((b) => b.addEventListener('click', () => { const [a, c] = b.dataset.compare.split('|'); openProfile(a, c); }));
   });
+  // ---------------------------------------------------------------- section menu (below 860px)
+  // A disclosure, not an ARIA menu: the button toggles the nav panel and Tab walks the links in document order.
+  (function () {
+    const nb = $('nav-btn'), nav = $('site-nav');
+    const isOpen = () => nav.classList.contains('open');
+    const setOpen = (on) => { nav.classList.toggle('open', on); nb.setAttribute('aria-expanded', String(on)); };
+    nb.addEventListener('click', () => setOpen(!isOpen()));
+    nav.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+    document.addEventListener('pointerdown', (e) => { if (isOpen() && !nav.contains(e.target) && !nb.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen()) { setOpen(false); nb.focus(); } });
+    // tabbing past the last link (or back past the button) closes the panel
+    nav.addEventListener('focusout', (e) => { if (isOpen() && e.relatedTarget && !nav.contains(e.relatedTarget) && e.relatedTarget !== nb) setOpen(false); });
+    window.matchMedia('(min-width: 861px)').addEventListener('change', () => setOpen(false));
+  })();
+
   let rt; let lastW = window.innerWidth;
   window.addEventListener('resize', () => {
     if (window.innerWidth === lastW) return;
