@@ -14,14 +14,19 @@
   const MODELS = D.leaderboard.slice().sort((a, b) => b.S4 - a.S4).map((r) => r.m);
 
   const drawer = $('drawer'), scrim = $('scrim');
-  let cur = null, cmp = null, sortBy = 'resid', lastFocus = null;
+  let cur = null, cmp = null, sortBy = 'resid', lastFocus = null, closeT = 0;
+  // charts size themselves from the drawer's width, so each one is kept as a redraw function for viewport changes
+  let redraws = [];
+  const chart = (fn) => { redraws.push(fn); fn(); };
 
   function open(m, c) {
     if (!LB[m] && !App.META[m]) return;
     cur = m; cmp = c && c !== m ? c : null;
-    lastFocus = document.activeElement;
-    build();
+    clearTimeout(closeT); // reopening during the slide-out must not hide the new drawer
+    if (drawer.hidden) lastFocus = document.activeElement;
+    // show first: a hidden drawer has no width, and the charts would fall back to a fixed 500px
     drawer.hidden = false; scrim.hidden = false;
+    build();
     drawer.classList.add('closing');
     void drawer.offsetWidth; // commit the off-screen position so the slide-in transition runs
     drawer.classList.remove('closing');
@@ -33,13 +38,26 @@
     if (drawer.hidden) return;
     drawer.classList.add('closing');
     App.hideTip();
-    setTimeout(() => { drawer.hidden = true; scrim.hidden = true; drawer.classList.remove('closing'); }, 220);
+    clearTimeout(closeT);
+    closeT = setTimeout(() => { drawer.hidden = true; scrim.hidden = true; drawer.classList.remove('closing'); redraws = []; }, 220);
     document.body.style.overflow = '';
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus && lastFocus.isConnected) lastFocus.focus();
   }
   scrim.addEventListener('click', close);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !drawer.hidden) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (drawer.hidden) return;
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key !== 'Tab') return;
+    // modal dialog: Tab cycles inside the drawer
+    const f = [...drawer.querySelectorAll('button, select, [tabindex="0"]')].filter((n) => !n.disabled);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1], at = document.activeElement;
+    if (!drawer.contains(at)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  });
   App.openProfile = open;
+  App.charts.push(() => { if (!drawer.hidden) redraws.forEach((fn) => fn()); });
 
   function metaLine(m) {
     const x = App.META[m] || {};
@@ -54,8 +72,9 @@
     if (sub) h('div', { class: 'sub', text: sub }, t);
   }
 
-  function build() {
+  function build(focusSel) {
     drawer.replaceChildren();
+    redraws = [];
     const head = h('div', { class: 'dr-head' }, drawer);
     const r1 = h('div', { class: 'row1' }, head);
     const tt = h('h2', { id: 'dr-title' }, r1);
@@ -71,16 +90,19 @@
     h('option', { value: '', text: 'Compare with another model…' }, sel);
     MODELS.filter((m) => m !== cur).forEach((m) => h('option', { value: m, text: `${m}  ·  ${fmt(LB[m].S4, 1)}` }, sel));
     sel.value = cmp || '';
-    sel.addEventListener('change', () => { cmp = sel.value || null; build(); });
+    // rebuilding replaces the control that was just used, so hand keyboard focus to its replacement
+    sel.addEventListener('change', () => { cmp = sel.value || null; build('select'); });
     if (cmp) {
-      const sw2 = h('button', { class: 'btn', type: 'button', text: 'Swap' }, cr);
-      sw2.addEventListener('click', () => { const t = cur; cur = cmp; cmp = t; build(); });
+      const sw2 = h('button', { class: 'btn', type: 'button', text: 'Swap', 'data-act': 'swap' }, cr);
+      sw2.addEventListener('click', () => { const t = cur; cur = cmp; cmp = t; build('[data-act="swap"]'); });
       const x = h('button', { class: 'btn', type: 'button', text: 'Single view' }, cr);
-      x.addEventListener('click', () => { cmp = null; build(); });
+      x.addEventListener('click', () => { cmp = null; build('select'); });
     }
 
     const body = h('div', { class: 'dr-body' }, drawer);
     if (cmp) buildCompare(body); else buildSingle(body);
+    const f = focusSel && drawer.querySelector(focusSel);
+    if (f) f.focus();
   }
 
   // ------------------------------------------------------------ single model
@@ -94,12 +116,14 @@
     if (lb) {
       h('h3', { text: 'Score under each scenario' }, body);
       h('p', { class: 'sub', text: 'Each dot is this model\'s score in one scenario; the ring is Epoch\'s official score.' }, body);
-      scenStrip(h('div', { class: 'chart' }, body), [m]);
+      const el = h('div', { class: 'chart' }, body);
+      chart(() => scenStrip(el, [m]));
     }
     if (t && t.boot4 && t.boot4.length) {
       h('h3', { text: 'Bootstrap distribution (S4)' }, body);
       h('p', { class: 'sub', text: `${t.boot4.length} refits, each dropping 20% of benchmarks.` }, body);
-      histogram(h('div', { class: 'chart' }, body), t.boot4, App.colorOf(m));
+      const el = h('div', { class: 'chart' }, body);
+      chart(() => histogram(el, t.boot4, App.colorOf(m)));
     }
     const obs = OBS[m] || [];
     if (!obs.length) return;
@@ -107,12 +131,11 @@
     h('p', { class: 'sub', text: 'The bar is the observed score. The tick is what the S4 fit expects from this model\'s overall capability. Large gaps show where a model over- or under-performs its level.' }, body);
     const ctl = h('div', { class: 'controls' }, body);
     const seg = h('div', { class: 'seg seg-sm' }, ctl);
-    const chart = h('div', { class: 'chart' }, body);
-    const draw = () => {
+    const el = h('div', { class: 'chart' }, body);
+    chart(function draw() {
       segmented(seg, [{ k: 'resid', l: 'Over / under' }, { k: 'score', l: 'Score' }, { k: 'info', l: 'Frontier info' }], sortBy, (k) => { sortBy = k; draw(); });
-      residBars(chart, m, obs);
-    };
-    draw();
+      residBars(el, m, obs);
+    });
   }
 
   function scenStrip(el, models) {
@@ -181,8 +204,7 @@
       const y = top + i * rh, cy = y + rh / 2;
       const g = s('g', { class: 'row' }, svg);
       s('rect', { x: 0, y: y + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
-      const name = r.b.length > 28 ? r.b.slice(0, 27) + '…' : r.b;
-      s('text', { x: 0, y: cy + 4, class: 'lbl-2', style: 'font-size:12px', text: name }, g);
+      App.fitText(s('text', { x: 0, y: cy + 4, class: 'lbl-2', style: 'font-size:12px', text: r.b }, g), L - 8);
       s('path', { d: App.hbar(x(0), x(Math.max(r.v, 0.002)), cy - 6, 12), style: 'fill:var(--bench);opacity:0.8' }, g);
       if (r.e != null) s('line', { x1: x(r.e), x2: x(r.e), y1: cy - 9, y2: cy + 9, style: 'stroke:var(--text-primary);stroke-width:2;stroke-linecap:round' }, g);
       s('text', { x: W, y: cy + 4, 'text-anchor': 'end', class: 'lbl-num' + (Math.abs(r.res) > 0.15 ? ' lbl-strong' : ''), text: r.e == null ? '' : sgn(r.res * 100, 1) }, g);
@@ -214,7 +236,8 @@
       h('h3', { text: 'Score under each scenario' }, body);
       const lg = h('div', { class: 'legend' }, body);
       legend(lg, [{ l: a, c: ca }, same ? { l: b, cls: 'key-ring', border: cbc } : { l: b, c: cbc }]);
-      scenStrip(h('div', { class: 'chart' }, body), [a, b]);
+      const el = h('div', { class: 'chart' }, body);
+      chart(() => scenStrip(el, [a, b]));
     }
 
     const A = {}, B = {};
@@ -227,7 +250,8 @@
     if (shared.length) {
       const lg = h('div', { class: 'legend' }, body);
       legend(lg, [{ l: a, c: ca }, same ? { l: b, cls: 'key-ring', border: cbc } : { l: b, c: cbc }]);
-      dumbbell(h('div', { class: 'chart' }, body), shared, a, b, ca, cbc, same);
+      const el = h('div', { class: 'chart' }, body);
+      chart(() => dumbbell(el, shared, a, b, ca, cbc, same));
     }
     const onlyA = Object.keys(A).filter((k) => !(k in B)), onlyB = Object.keys(B).filter((k) => !(k in A));
     [[a, onlyA], [b, onlyB]].forEach(([m, list]) => {
@@ -249,8 +273,7 @@
       const cy = top + i * rh + rh / 2;
       const g = s('g', { class: 'row' }, svg);
       s('rect', { x: 0, y: cy - rh / 2 + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
-      const name = r.b.length > 28 ? r.b.slice(0, 27) + '…' : r.b;
-      s('text', { x: 0, y: cy + 4, class: 'lbl-2', style: 'font-size:12px', text: name }, g);
+      App.fitText(s('text', { x: 0, y: cy + 4, class: 'lbl-2', style: 'font-size:12px', text: r.b }, g), L - 8);
       s('line', { x1: x(r.va), x2: x(r.vb), y1: cy, y2: cy, style: `stroke:${r.d >= 0 ? ca : cbc};stroke-width:3;opacity:0.35;stroke-linecap:round` }, g);
       s('circle', { cx: x(r.vb), cy, r: 5, style: same ? `fill:var(--surface-1);stroke:${cbc};stroke-width:2` : `fill:${cbc};stroke:var(--surface-1);stroke-width:2` }, g);
       s('circle', { cx: x(r.va), cy, r: 5, style: `fill:${ca};stroke:var(--surface-1);stroke-width:2` }, g);
