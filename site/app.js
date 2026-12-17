@@ -51,6 +51,15 @@
   const short = (m) => m.replace(/^Claude /, '').replace(/^Gemini 4 /, 'Gemini ');
   const width = (el) => Math.max(280, el.clientWidth);
   const isNarrow = () => window.innerWidth < 640;
+  const isCompact = () => window.innerWidth <= 860; // same breakpoint as the CSS: touch-sized rows and controls
+  // Trim an SVG label to a pixel width, ending in an ellipsis. Tooltips and tables keep the full text.
+  function fitText(node, maxW) {
+    const len = node.getComputedTextLength ? node.getComputedTextLength() : 0;
+    if (!len || len <= maxW) return;
+    const full = node.textContent;
+    let n = Math.min(full.length - 1, Math.ceil(full.length * maxW / len));
+    do { node.textContent = full.slice(0, n).trimEnd() + '…'; n--; } while (n > 0 && node.getComputedTextLength() > maxW);
+  }
 
   // rounded data-end bar, square at the baseline (x0)
   function hbar(x0, x1, y, hh, r) {
@@ -941,7 +950,7 @@
   App.renderAll = () => { lbState = null; renderCharts(); renderAll(); Object.keys(TABLES).forEach(refreshTable); };
   App.openProfileHook = openProfile;
   Object.assign(App, {
-    s, h, $, lin, niceTicks, fmt, sgn, pct, quantile, short, width, isNarrow, hbar, ORGS, orgKey, orgColor, colorOf, ORG,
+    s, h, $, lin, niceTicks, fmt, sgn, pct, quantile, short, width, isNarrow, isCompact, fitText, hbar, ORGS, orgKey, orgColor, colorOf, ORG,
     isDark, seq, div, inkOn, showTip, hideTip, bindTip, svgIn, legend, segmented, makeTable, TABLES, T, BENCH, emptyIn,
     LA, LB, SCEN, GROUP_LABEL, STATUS_LABEL, byS4,
   });

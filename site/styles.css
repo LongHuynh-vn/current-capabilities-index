@@ -349,16 +349,21 @@ tbody tr.clickable:hover td { background: var(--surface-2); }
 .tl-main svg.dim .ln.hot { opacity: 1; }
 .tl-main svg.dim .tl-lbl { opacity: 0.2; }
 .tl-main svg.dim .tl-lbl.hot { opacity: 1; }
-.tl-lbl { fill: var(--text-secondary); font-size: 11.5px; paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+.tl-main svg.dim .tl-lead { opacity: 0.2; }
+.tl-main svg.dim .tl-lead.hot { opacity: 1; }
+.tl-lbl { fill: var(--text-secondary); font-size: 11.5px; paint-order: stroke; stroke: var(--surface-1); stroke-width: 4px; stroke-linejoin: round; }
 .tl-lbl.strong { fill: var(--text-primary); font-weight: 600; }
+.tl-lead { stroke: var(--muted); stroke-width: 1; stroke-linecap: round; }
 .ax-title { fill: var(--text-secondary); font-size: 12px; font-weight: 550; }
 .pin-card {
   position: absolute; z-index: 5; width: 250px; background: var(--surface-1); border: 1px solid var(--border);
   border-radius: 12px; box-shadow: 0 10px 32px rgba(0, 0, 0, 0.16); padding: 12px 14px 10px; font-size: 13px;
 }
+.pin-card.docked { position: static; width: auto; margin: 8px 0 4px; box-shadow: none; }
 .pin-card .pc-head { display: flex; align-items: flex-start; gap: 8px; font-weight: 620; margin-bottom: 6px; }
 .pin-card .pc-head span { flex: 1; }
-.pin-card .pc-x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; }
+.pin-card .pc-x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; width: 32px; height: 32px; margin: -7px -9px -7px 0; border-radius: 8px; flex: none; }
+.pin-card .pc-x:hover { color: var(--text-primary); background: var(--surface-2); }
 .pin-card table { font-size: 12.5px; }
 .pin-card td { padding: 5px 0; border-bottom: 1px solid var(--grid); white-space: normal; }
 .pin-card td:first-child { color: var(--text-secondary); padding-right: 10px; }
@@ -366,6 +371,7 @@ tbody tr.clickable:hover td { background: var(--surface-2); }
 .pin-card tbody tr:hover td { background: none; }
 .pin-card .pc-links { display: flex; gap: 14px; margin-top: 8px; }
 .pin-card .pc-links button { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; font-size: 12.5px; padding: 0; }
+.pin-card .pc-links button:hover { text-decoration: underline; }
 /* two-handle date range slider */
 .tl-range { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; margin: 8px 0 2px; font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .rs { position: relative; height: 28px; touch-action: none; }
