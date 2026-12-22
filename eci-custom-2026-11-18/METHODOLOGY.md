@@ -43,12 +43,13 @@ slope per ECI pt  = a_b / s
 Our least-squares fit does not reproduce Epoch's numbers exactly. On the frontier its mean absolute error is about 0.5. To remove that offset, every scenario is reported relative to a **base fit on Epoch's own official dataset**:
 
 ```
-base   = ECI from fitting Epoch's official data only (data/epoch_2026-12-17; on 2026-11-18: data/epoch_2026-11-18)
+base   = ECI from fitting Epoch's official data only (the data/epoch_<date> folder of that snapshot)
 X      = ECI from fitting scenario X
 
 adj_X(m) = ECI_official(m) + ( X(m) - base(m) )      if Epoch publishes an official ECI for m
-adj_X(m) = X(m) + bias                               otherwise (on 2026-11-18 this was GPT-6.2 Sol; on 2026-12-17 every S4 model has an official score)
+adj_X(m) = X(m) + bias                               otherwise ("provisional": GPT-6.2 Sol on 2026-11-18; Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium on 2026-12-22)
 bias     = mean over models with official ECI > 163 of ( ECI_official - base )
+         = -0.412  (MAE 0.512, n = 18; 2026-12-22)
          = -0.545  (MAE 0.635, n = 17; 2026-12-17)
          = -0.402  (MAE 0.544, n = 14; 2026-11-18)
 ```
@@ -62,7 +63,7 @@ So a scenario number says: "Epoch's official score, shifted by how much our benc
 | Name | Definition | Status |
 |---|---|---|
 | O / E0 | Epoch's official dataset only (reproduces Epoch) | reference |
-| S2 | O + ARC rows Epoch lacks (GPT-6.2 on 2026-11-18, GPT-6.3 Astra on 2026-12-17), with outdated versions removed and replaced (see below) | intermediate |
+| S2 | O + rows Epoch lacks (ARC for GPT-6.2 on 2026-11-18 and GPT-6.3 Astra on 2026-12-17; the provisional models' rows on 2026-12-22), with outdated versions removed and replaced (see below) | intermediate |
 | **S4** | **S2 + new benchmarks (HLE-Diamond, MKA, AA-3D, Chartography, RoboDojo Sim, Riemann-bench, MathArena, BenchCAD 2.1); since 2026-12-17 AA-3D v2 and Chartography v1.1** | **headline / agreed standard** |
 | S5 | S4 minus 7 saturated benchmarks | sensitivity |
 | S6 | S5 minus 5 near-saturated benchmarks | sensitivity |
@@ -103,6 +104,8 @@ So a scenario number says: "Epoch's official score, shifted by how much our benc
 
 **Decision (2026-12-17):** a benchmark that publishes a new version and re-runs its models is replaced whole; versions are never mixed inside one benchmark (AA-3D v1.0 → v2.0, Chartography v1.0 → v1.1, and FrontierCode 2.0 moved to Cognition's rescored board). Epoch's new benchmarks (CritPt v2, MazeBench) enter every scenario through Epoch's data.
 
+**Decision (2026-12-22):** a major model released since the last snapshot enters as *provisional* before Epoch scores it, if it has at least 8 benchmark scores in S4. Its rows on Epoch's benchmarks come only from Epoch's own published runs or from the public boards Epoch reads. Scores that exist only in a vendor's launch table are used only when that table matches the numbers we already have for the other models: RoboDojo Sim and BenchCAD 2.1 do, Terminal-Bench 4.1 does not (Opus 5.5 is 69.2 there and 65.8 on tbench.ai). Once Epoch publishes a model, Epoch's rows replace the provisional ones.
+
 ## 6. Score transforms
 
 | Input | Transform used as `y` |
@@ -110,12 +113,14 @@ So a scenario number says: "Epoch's official score, shifted by how much our benc
 | Percent scores | `score / 100` |
 | AA-3D Elo (v1.0, and v2.0 since 2026-12-17) | Win probability against GPT-6 Luna, which both versions fix at Elo 1000: `y = 1 / (1 + 10^((1000 - Elo)/400))` |
 | Vals RSI Index (0–1 log-anchored index) | Used as-is (stored ×100, divided by 100). This is not a pass rate, which partly explains its flat fitted slope. |
-| Epoch-internal raw scores (only for the 2026-11-17 *pre-release* GPT-6.2 estimate in `run4.py`) | Per-benchmark linear map `y = k*x + c`, fitted on pairs with raw ≥ 0.5 and ECI performance < 0.999, then clipped to [0, 1]. Example maps: GPQA `(x-0.245)/0.725`, Furniture `(x-0.3)/0.7`, Chess `1.0522x - 0.0522`, Mystery `1.1016x - 0.1016`. Superseded on 2026-11-18 by Epoch's official rows. |
+| ARC Prize scores for provisional models (2026-12-22) | Divided by 0.985, because Epoch now rescales every ARC-AGI-1/-2 score that way |
+| Epoch-internal raw scores (the 2026-11-17 *pre-release* GPT-6.2 estimate in `run4.py`; Claude Opus 5.6 and Sonnet 5.6 in `run9.py`) | Per-benchmark linear map `y = k*x + c`, fitted on pairs with raw ≥ 0.5 and ECI performance < 0.999, then clipped to [0, 1]. Example maps: GPQA `(x-0.245)/0.725`, Furniture `(x-0.3)/0.7`, Chess `1.0522x - 0.0522`, Mystery `1.1016x - 0.1016`. Superseded on 2026-11-18 by Epoch's official rows. |
 
-## 7. Bootstrap (`code/boot8.py`; `boot6.py` for 2026-11-18)
+## 7. Bootstrap (`code/boot9.py`; `boot8.py` for 2026-12-17, `boot6.py` for 2026-11-18)
 
 - For each resample, drop a random 20% of benchmarks, refit, and apply the adjustment from section 4. Seeds are 1–4 with 40 resamples each, for 160 resamples in total.
-- Reported per model: median, 5th and 95th percentile, and how often the model holds each rank. Ranks are counted within the tracked models in `KEYS` (24 on 2026-12-17, 18 on 2026-11-18).
+- Reported per model: median, 5th and 95th percentile, and how often the model holds each rank. Ranks are counted within the tracked models in `KEYS` (28 on 2026-12-22, 24 on 2026-12-17, 18 on 2026-11-18).
+- One S4 resample on 2026-12-22 (seed 4, number 8) hit a LAPACK SVD failure and was refit from a slightly shifted starting point.
 - Reported per pair of models: the share of resamples in which one scores above the other.
 
 ## 8. Diagnostics
@@ -128,7 +133,7 @@ I_b(172) = a_b^2 * p * (1 - p),   p = sigmoid(a_b * (172 - D_b)),   a_b in per-E
 
 Saturated benchmarks carry about 0.02–1.9 at ECI 172, whereas ARC-AGI-3 carries about 18–19. This is why dropping them barely changes the ranking.
 
-**Leave-one-benchmark-out** (`boot8.py loo`; `boot5.py loo` for 2026-11-18): refit without each benchmark that the leader or runner-up has, and record how their gap changes. On 2026-12-17 (GPT-6.3 Astra − Fable 5.2) this is run on Epoch's set and on S4; SpireClimb moves the gap most in both (−1.88 and −0.83). On 2026-11-18 (GPT-6.2 Astra − Fable 5.2, Epoch's set) SpireClimb moved it by −2.63.
+**Leave-one-benchmark-out** (`boot9.py loo`; `boot8.py loo` for 2026-12-17, `boot5.py loo` for 2026-11-18): refit without each benchmark that either of the two compared models has, and record how their gap changes. On 2026-12-22 the pair is GPT-Ada − GPT-6.3 Astra, the top two models Epoch itself scores; SpireClimb moves the gap most (+2.01 on Epoch's set, +2.29 on S4). On 2026-12-17 (GPT-6.3 Astra − Fable 5.2) this is run on Epoch's set and on S4; SpireClimb moves the gap most in both (−1.88 and −0.83). On 2026-11-18 (GPT-6.2 Astra − Fable 5.2, Epoch's set) SpireClimb moved it by −2.63.
 
 **Correlation with official ECI** (Vals components, models with ECI > 150): HLAB 0.00, Tax 0.20, Legal Research 0.38, Finance Agent 0.58, EMB 0.68, Vibe Code 0.63, Code Migration 0.86, TB 4.0 0.86, Vals Index 0.83, RSI 0.81.
 
@@ -154,8 +159,9 @@ Saturated benchmarks carry about 0.02–1.9 at ECI 172, whereas ARC-AGI-3 carrie
 
 - **Source mixing.** Vendor-reported and third-party scores are mixed. Effort settings differ: the best published setting is used.
 - **FrontierCode 2.0 scale.** Since 2026-12-17 every model comes from Cognition's rescored board. On 2026-11-18 the table used the pre-rescore scale, while the GPT-6.2 values taken from OpenAI's chart were on the new one.
-- **RoboDojo Sim.** These are Anthropic-internal runs: one harness, five models, none released after 2026-11-11.
-- **GPT-6.3 Astra coverage.** Astra has 11 benchmarks in Epoch's set and 21 in S4 (Fable 5.2: 24 and 34), so Epoch's official score for it rests on fewer results.
-- **Models missing from Epoch.** Models on the leaderboards but not in Epoch's data (for example DeepSeek V4.1 Flash 1214, MiniMax-M4, Copilot Fusion) are left out; there is no official score to adjust against.
+- **RoboDojo Sim.** These are Anthropic-internal runs (11 models since 2026-12-22). Anthropic points to setup differences between models in its system card.
+- **Provisional models.** Claude Opus 5.6 and Sonnet 5.6 have 13 benchmarks in S4 and Gemini Helium 8, and none has a SpireClimb score. The bootstrap does not cover scores that are still missing, so their real uncertainty is wider than the interval shown.
+- **GPT-Ada coverage.** GPT-Ada has 11 benchmarks, all from Epoch's set, and none of the added ones.
+- **Models missing from Epoch.** Models on the leaderboards but not in Epoch's data (for example DeepSeek V4.1 Flash 1214, MiniMax-M4, Copilot Fusion) are left out unless they enter as provisional (section 5).
 - **HLE-Diamond page subset.** Artificial Analysis now shows only some models on the page. Models no longer shown keep their 2026-11-11/17 values; values for models still shown are unchanged.
 - **Bootstrap scope.** The bootstrap resamples benchmarks, not tasks within a benchmark. The intervals therefore show sensitivity to benchmark choice, not sampling noise inside each benchmark.
