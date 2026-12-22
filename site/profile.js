@@ -59,9 +59,27 @@
   App.openProfile = open;
   App.charts.push(() => { if (!drawer.hidden) redraws.forEach((fn) => fn()); });
 
+  // Epoch's access group and detail as one phrase. "Other" means neither closed nor open weights, so the detail
+  // ("Limited access") says more on its own, and "Open weights (non-commercial)" already contains its group.
+  function accessText(x) {
+    const detail = x.detail && x.detail !== 'Unknown' ? x.detail : null;
+    if (!x.access || x.access === 'Other') return detail || 'access not listed';
+    return detail && !detail.startsWith(x.access) ? `${x.access} · ${detail}` : detail || x.access;
+  }
   function metaLine(m) {
     const x = App.META[m] || {};
-    return [x.org, x.date ? 'released ' + x.date : null, x.access, x.detail && x.detail !== 'Unknown' ? x.detail : null].filter(Boolean).join(' · ');
+    return [x.org && x.org !== 'Unknown' ? x.org : 'lab not listed', x.date ? 'released ' + x.date : null, accessText(x)].filter(Boolean).join(' · ');
+  }
+  const isProv = (m) => !!(LB[m] && LB[m].prov);
+  const nObs = (m) => (OBS[m] || []).length;
+  // what "provisional" means for the model(s) on screen, in the same terms as the leaderboard note and the Method section
+  function provNote(body, models) {
+    const list = models.filter(isProv);
+    if (!list.length) return;
+    const p = h('p', { class: 'dr-note' }, body), many = list.length > 1;
+    h('strong', { text: `${many ? 'Both scores are' : models.length > 1 ? `${App.short(list[0])} is` : 'This score is'} provisional. ` }, p);
+    const basis = many ? `${nObs(list[0])} benchmarks for ${App.short(list[0])} and ${nObs(list[1])} for ${App.short(list[1])}` : `${nObs(list[0])} benchmarks`;
+    p.appendChild(document.createTextNode(`Epoch has not scored ${many ? 'these models' : models.length > 1 ? 'it' : 'this model'} yet, so ${many ? 'each' : 'its'} CCI is our raw fit plus the average frontier offset (${sgn(D.bias)}). It rests on ${basis}, so expect ${many ? 'both' : 'it'} to move.`));
   }
   function tile(el, label, value, sub, sw) {
     const t = h('div', { class: 'tile' }, el);
@@ -80,15 +98,21 @@
     const tt = h('h2', { id: 'dr-title' }, r1);
     const sw = h('span', { class: 'swatch' }, tt); sw.style.background = App.colorOf(cur);
     tt.appendChild(document.createTextNode(cmp ? `${cur} vs ${cmp}` : cur));
+    if (!cmp && isProv(cur)) h('span', { class: 'chip', text: 'Provisional' }, tt);
     const cb = h('button', { class: 'dr-close', type: 'button', 'aria-label': 'Close', text: '×' }, r1);
     cb.addEventListener('click', close);
-    h('div', { class: 'meta', text: cmp ? `${metaLine(cur)}\n` : metaLine(cur) }, head);
-    if (cmp) h('div', { class: 'meta', text: metaLine(cmp) }, head);
+    // on a phone only the title and the Close button stay on screen; the rest of the header would hold a third of it
+    const sub = App.isNarrow() ? h('div', { class: 'dr-sub' }, drawer) : head;
+    (cmp ? [cur, cmp] : [cur]).forEach((m) => {
+      const d = h('div', { class: 'meta' }, sub);
+      if (cmp) h('strong', { text: App.short(m) + ': ' }, d);
+      d.appendChild(document.createTextNode(metaLine(m)));
+    });
 
-    const cr = h('div', { class: 'dr-compare' }, head);
+    const cr = h('div', { class: 'dr-compare' }, sub);
     const sel = h('select', { 'aria-label': 'Compare with another model' }, cr);
     h('option', { value: '', text: 'Compare with another model…' }, sel);
-    MODELS.filter((m) => m !== cur).forEach((m) => h('option', { value: m, text: `${m}  ·  ${fmt(LB[m].S4, 1)}` }, sel));
+    MODELS.filter((m) => m !== cur).forEach((m) => h('option', { value: m, text: `${m}  ·  ${fmt(LB[m].S4, 1)}${isProv(m) ? ' (provisional)' : ''}` }, sel));
     sel.value = cmp || '';
     // rebuilding replaces the control that was just used, so hand keyboard focus to its replacement
     sel.addEventListener('change', () => { cmp = sel.value || null; build('select'); });
@@ -109,19 +133,20 @@
   function buildSingle(body) {
     const m = cur, lb = LB[m], x = App.META[m] || {}, t = T[m];
     const tiles = h('div', { class: 'dr-tiles' }, body);
-    tile(tiles, 'Epoch official', fmt(x.eci), x.lo != null ? `90% CI ${fmt(x.lo, 1)}–${fmt(x.hi, 1)}` : 'not scored by Epoch');
-    tile(tiles, 'CCI (S4)', lb ? fmt(lb.S4) : '—', lb ? `#${lb.rank} of ${D.leaderboard.length}${x.eci != null ? ' · ' + sgn(lb.S4 - x.eci) + ' vs Epoch' : ''}` : '', App.colorOf(m));
-    tile(tiles, 'Benchmarks scored', String((OBS[m] || []).length), t && t.b4 ? `P(#1) ${(t.rank4[0] * 100).toFixed(0)}% · boot ${fmt(t.b4.lo, 1)}–${fmt(t.b4.hi, 1)}` : 'in the S4 fit');
+    tile(tiles, 'Epoch official', x.eci != null ? fmt(x.eci) : 'Not yet', x.lo != null ? `90% CI ${fmt(x.lo, 1)}–${fmt(x.hi, 1)}` : x.eci != null ? '' : 'not scored by Epoch');
+    tile(tiles, 'CCI (S4)', lb ? fmt(lb.S4) : '—', lb ? `#${lb.rank} of ${D.leaderboard.length}${x.eci != null ? ' · ' + sgn(lb.S4 - x.eci) + ' vs Epoch' : isProv(m) ? ' · provisional' : ''}` : '', App.colorOf(m));
+    tile(tiles, 'Benchmarks scored', String(nObs(m)), `of ${D.nbenchS4} in the S4 fit`);
+    provNote(body, [m]);
 
     if (lb) {
       h('h3', { text: 'Score under each scenario' }, body);
-      h('p', { class: 'sub', text: 'Each dot is this model\'s score in one scenario; the ring is Epoch\'s official score.' }, body);
+      h('p', { class: 'sub', text: `Each dot is this model's score in one scenario.${x.eci != null ? ' The ring is Epoch\'s official score.' : ''}` }, body);
       const el = h('div', { class: 'chart' }, body);
       chart(() => scenStrip(el, [m]));
     }
     if (t && t.boot4 && t.boot4.length) {
       h('h3', { text: 'Bootstrap distribution (S4)' }, body);
-      h('p', { class: 'sub', text: `${t.boot4.length} refits, each dropping 20% of benchmarks.` }, body);
+      h('p', { class: 'sub', text: `${t.boot4.length} refits, each dropping 20% of benchmarks. 5–95% range ${fmt(t.b4.lo, 1)}–${fmt(t.b4.hi, 1)}; #1 in ${(t.rank4[0] * 100).toFixed(0)}% of them.` }, body);
       const el = h('div', { class: 'chart' }, body);
       chart(() => histogram(el, t.boot4, App.colorOf(m)));
     }
@@ -155,6 +180,14 @@
       const cy = top + i * rh + rh / 2;
       s('text', { x: 0, y: cy + 4, class: r.k === 'S4' ? 'lbl-1 lbl-strong' : 'lbl-2', text: r.l }, svg);
       const vs = models.map((m) => get(m, r.k));
+      const none = models.filter((m, j) => vs[j] == null);
+      if (r.k === 'official' && none.length) {
+        // say why the row is empty, on the side of the plot that the other model's ring leaves free
+        const at = vs.find((v) => v != null), right = at != null && x(at) < (L + W - R) / 2;
+        const who = models.length === 1 ? 'not scored yet' : none.length === 2 ? 'neither model scored yet' : `${App.short(none[0])} not scored yet`;
+        const tx = s('text', { x: right ? W - R - 6 : L + 6, y: cy + 4, 'text-anchor': right ? 'end' : 'start', class: 'lbl lbl-halo', text: who }, svg);
+        if (at != null) App.fitText(tx, (right ? W - R - 6 - x(at) : x(at) - L - 6) - 14);
+      }
       if (models.length === 2 && vs[0] != null && vs[1] != null) s('line', { x1: x(vs[0]), x2: x(vs[1]), y1: cy, y2: cy, style: 'stroke:var(--muted);stroke-width:2' }, svg);
       models.forEach((m, j) => {
         const v = vs[j];
@@ -169,7 +202,7 @@
   }
 
   function histogram(el, xs, color) {
-    const W = Math.max(300, el.clientWidth || 500), Hh = 120, L = 30, R = 10, B = 22, top = 8;
+    const W = Math.max(300, el.clientWidth || 500), Hh = 134, L = 10, R = 10, B = 22, top = 22; // the median label sits above the bars
     const lo = Math.floor(Math.min(...xs)), hi = Math.ceil(Math.max(...xs));
     const nb = 24, bw = (hi - lo) / nb, bins = new Array(nb).fill(0);
     xs.forEach((v) => { bins[Math.min(nb - 1, Math.floor((v - lo) / bw))]++; });
@@ -186,8 +219,8 @@
       bindTip(g, () => ({ title: `${fmt(lo + i * bw, 1)} – ${fmt(lo + (i + 1) * bw, 1)}`, rows: [{ v: String(c), l: 'resamples', c: color }] }));
     });
     const med = App.quantile(xs, 0.5);
-    s('line', { x1: x(med), x2: x(med), y1: top, y2: Hh - B, style: 'stroke:var(--text-primary);stroke-width:1.5' }, svg);
-    s('text', { x: x(med) + 5, y: top + 10, class: 'lbl-num', text: `median ${fmt(med)}` }, svg);
+    s('line', { x1: x(med), x2: x(med), y1: top - 5, y2: Hh - B, style: 'stroke:var(--text-primary);stroke-width:1.5' }, svg);
+    s('text', { x: x(med), y: top - 10, 'text-anchor': 'middle', class: 'lbl-num', text: `median ${fmt(med)}` }, svg);
   }
 
   function residBars(el, m, obs) {
@@ -197,12 +230,13 @@
     const W = Math.max(300, el.clientWidth || 500), rh = 24, L = Math.min(200, W * 0.38), R = 58, top = 4;
     const Hh = top + rows.length * rh + 22;
     const svg = App.svgIn(el, W, Hh, 'Observed and expected score per benchmark');
+    svg.setAttribute('role', 'group'); // role img would hide the focusable rows from screen readers
     const x = lin(0, 1, L, W - R);
     const ax = s('g', { class: 'ax' }, svg);
     [0, 0.25, 0.5, 0.75, 1].forEach((tk) => { s('line', { x1: x(tk), x2: x(tk), y1: top, y2: top + rows.length * rh, class: 'gridline' }, ax); s('text', { x: x(tk), y: Hh - 4, 'text-anchor': 'middle', text: tk * 100 + '%' }, ax); });
     rows.forEach((r, i) => {
       const y = top + i * rh, cy = y + rh / 2;
-      const g = s('g', { class: 'row' }, svg);
+      const g = s('g', { class: 'row', role: 'img', 'aria-label': `${r.b}: observed ${(r.v * 100).toFixed(1)}%${r.e == null ? '' : `, expected ${(r.e * 100).toFixed(1)}%`}` }, svg);
       s('rect', { x: 0, y: y + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
       App.fitText(s('text', { x: 0, y: cy + 4, class: 'lbl-2', style: 'font-size:12px', text: r.b }, g), L - 8);
       s('path', { d: App.hbar(x(0), x(Math.max(r.v, 0.002)), cy - 6, 12), style: 'fill:var(--bench);opacity:0.8' }, g);
@@ -218,7 +252,7 @@
         ],
       }), true);
     });
-    s('text', { x: W, y: Hh - 4, 'text-anchor': 'end', class: 'lbl', text: 'pts vs fit' }, svg);
+    s('text', { x: W, y: Hh - 4, 'text-anchor': 'end', class: 'lbl', text: 'vs fit' }, svg); // longer text runs into the 100% tick
   }
 
   // ------------------------------------------------------------ compare
@@ -227,10 +261,12 @@
     const tiles = h('div', { class: 'dr-tiles' }, body);
     const s4a = LB[a] ? LB[a].S4 : null, s4b = LB[b] ? LB[b].S4 : null;
     const ea = (App.META[a] || {}).eci, eb = (App.META[b] || {}).eci;
-    tile(tiles, 'S4 gap', s4a != null && s4b != null ? sgn(s4a - s4b) : '—', `${fmt(s4a)} vs ${fmt(s4b)}`);
-    tile(tiles, 'Epoch gap', ea != null && eb != null ? sgn(ea - eb) : '—', `${fmt(ea)} vs ${fmt(eb)}`);
+    tile(tiles, 'CCI (S4) gap', s4a != null && s4b != null ? sgn(s4a - s4b) : '—', `${fmt(s4a)} vs ${fmt(s4b)}`);
+    const both = ea != null && eb != null, one = ea != null ? a : eb != null ? b : null;
+    tile(tiles, 'Epoch gap', both ? sgn(ea - eb) : 'Not yet', both ? `${fmt(ea)} vs ${fmt(eb)}` : one ? `Epoch has only scored ${App.short(one)}: ${fmt(ea != null ? ea : eb)}` : 'Epoch has scored neither model');
     const pair = D.pair.keys.includes(a) && D.pair.keys.includes(b) ? D.pair.P[D.pair.keys.indexOf(a)][D.pair.keys.indexOf(b)] : null;
-    tile(tiles, `P(${App.short(a)} ahead)`, pair != null ? (pair * 100).toFixed(0) + '%' : '—', pair != null ? `share of ${D.nboot} resamples` : 'only for the top 7 models');
+    tile(tiles, `${App.short(a)} ahead`, pair != null ? (pair * 100).toFixed(0) + '%' : '—', pair != null ? `of ${D.nboot} resamples` : `only for the top ${D.pair.keys.length} models`);
+    provNote(body, [a, b]);
 
     if (LB[a] && LB[b]) {
       h('h3', { text: 'Score under each scenario' }, body);
@@ -257,8 +293,8 @@
     [[a, onlyA], [b, onlyB]].forEach(([m, list]) => {
       if (!list.length) return;
       h('h3', { text: `Only ${App.short(m)} has a score (${list.length})` }, body);
-      const p = h('p', { class: 'sub' }, body);
-      list.sort().forEach((k) => h('span', { class: 'chip', text: `${k} ${(m === a ? A[k] : B[k]) * 100 | 0}%` }, p));
+      const p = h('div', { class: 'dr-chips' }, body);
+      list.sort().forEach((k) => h('span', { class: 'chip', text: `${k} ${+((m === a ? A[k] : B[k]) * 100).toFixed(1)}%` }, p));
     });
   }
 
@@ -266,12 +302,13 @@
     const W = Math.max(300, el.clientWidth || 500), rh = 26, L = Math.min(200, W * 0.38), R = 56, top = 4;
     const Hh = top + rows.length * rh + 22;
     const svg = App.svgIn(el, W, Hh, `Benchmark scores, ${a} vs ${b}`);
+    svg.setAttribute('role', 'group');
     const x = lin(0, 1, L, W - R);
     const ax = s('g', { class: 'ax' }, svg);
     [0, 0.25, 0.5, 0.75, 1].forEach((tk) => { s('line', { x1: x(tk), x2: x(tk), y1: top, y2: top + rows.length * rh, class: 'gridline' }, ax); s('text', { x: x(tk), y: Hh - 4, 'text-anchor': 'middle', text: tk * 100 + '%' }, ax); });
     rows.forEach((r, i) => {
       const cy = top + i * rh + rh / 2;
-      const g = s('g', { class: 'row' }, svg);
+      const g = s('g', { class: 'row', role: 'img', 'aria-label': `${r.b}: ${a} ${(r.va * 100).toFixed(1)}%, ${b} ${(r.vb * 100).toFixed(1)}%` }, svg);
       s('rect', { x: 0, y: cy - rh / 2 + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
       App.fitText(s('text', { x: 0, y: cy + 4, class: 'lbl-2', style: 'font-size:12px', text: r.b }, g), L - 8);
       s('line', { x1: x(r.va), x2: x(r.vb), y1: cy, y2: cy, style: `stroke:${r.d >= 0 ? ca : cbc};stroke-width:3;opacity:0.35;stroke-linecap:round` }, g);

@@ -5,9 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Current Capabilities Index (CCI): the Epoch Capabilities Index re-fit on current benchmarks</title>
 <meta name="description" content="An independent re-fit of the Epoch Capabilities Index with current benchmark versions and eight newer frontier benchmarks. Snapshot 2026-12-22.">
+<meta name="color-scheme" content="light dark">
+<!-- set a saved theme before the first paint, so a dark-theme reader doesn't get a white flash while data.js loads -->
+<script>try { const t = localStorage.getItem('eci-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) { /* storage blocked: follow the system theme */ }</script>
 <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
+<a class="skip-link" href="#top">Skip to content</a>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="#top" title="Current Capabilities Index · snapshot 2026-12-22">CCI<span>Current Capabilities Index</span></a>
@@ -23,25 +27,25 @@
       <a href="#method">Method</a>
       <a href="#sources">Sources</a>
     </nav>
-    <button class="icon-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">Theme</button>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch between light and dark theme" title="Switch between light and dark theme">Theme</button>
   </div>
 </header>
 
 <div class="filterbar" id="filterbar" role="search" aria-label="Filter models and benchmarks">
   <div class="filterbar-inner">
-    <button class="fb-toggle" id="f-toggle" type="button" aria-expanded="false">Filters</button>
+    <button class="fb-toggle" id="f-toggle" type="button" aria-expanded="false" aria-controls="f-fields">Filters</button>
     <div class="fb-fields" id="f-fields">
       <input type="search" id="f-q" placeholder="Search models" aria-label="Search models" autocomplete="off">
       <div class="fb-pop">
-        <button class="fb-btn" id="f-labs-btn" type="button" aria-haspopup="true" aria-expanded="false">Labs</button>
-        <div class="popover" id="f-labs-pop" hidden></div>
+        <button class="fb-btn" id="f-labs-btn" type="button" aria-expanded="false" aria-controls="f-labs-pop">Labs</button>
+        <div class="popover" id="f-labs-pop" role="group" aria-label="Labs" hidden></div>
+      </div>
+      <div class="fb-pop">
+        <button class="fb-btn" id="f-date-btn" type="button" aria-expanded="false" aria-controls="f-date-pop">Released</button>
+        <div class="popover" id="f-date-pop" role="group" aria-label="Release date" hidden></div>
       </div>
       <div class="seg" id="f-access" role="group" aria-label="Weights"></div>
-      <div class="fb-pop">
-        <button class="fb-btn" id="f-date-btn" type="button" aria-haspopup="true" aria-expanded="false">Released</button>
-        <div class="popover" id="f-date-pop" hidden></div>
-      </div>
-      <label class="fb-range">Min ECI <input type="range" id="f-eci" min="40" max="175" step="1"><span id="f-eci-v"></span></label>
+      <label class="fb-range" title="Epoch's official score. Models that Epoch has not scored are filtered by their CCI (S4).">Min ECI <input type="range" id="f-eci" min="40" max="175" step="1" aria-label="Min ECI"><span id="f-eci-v"></span></label>
       <select id="f-bench" aria-label="Benchmark group">
         <option value="all">All benchmarks</option>
         <option value="epoch">Epoch set only</option>
@@ -50,7 +54,8 @@
       </select>
     </div>
     <span class="fb-count" id="f-count" aria-live="polite"></span>
-    <button class="fb-link" id="f-reset" type="button">Reset</button>
+    <button class="fb-link" id="f-reset" type="button" aria-label="Reset filters">Reset</button>
+    <p class="fb-note" id="f-note" aria-live="polite" hidden></p>
   </div>
 </div>
 
@@ -59,7 +64,10 @@
   <section class="hero">
     <div class="eyebrow">Current Capabilities Index (CCI) · independent re-fit · not affiliated with Epoch AI</div>
     <h1>GPT-Ada takes #1, with Claude Opus 5.6 about a point behind</h1>
-    <p class="lede">The Current Capabilities Index (CCI) is the Epoch Capabilities Index (ECI) re-fit on Epoch's own data, on the same scale. Outdated benchmark versions are replaced with current ones and eight newer frontier benchmarks are added. In the 2026-12-22 snapshot, GPT-Ada, an invitation-only OpenAI preview, leads the updated set (S4) with 174.6 and holds #1 in 96% of bootstrap resamples. Claude Opus 5.6 debuts at #2 with 173.6 and Gemini Helium at #13 with 166.2. Both scores are provisional, because Epoch has not rated these models yet.</p>
+    <div class="lede">
+      <p>The Current Capabilities Index (CCI) is the Epoch Capabilities Index (ECI) re-fit on Epoch's own data, on the same scale. Outdated benchmark versions are replaced with current ones and eight newer frontier benchmarks are added.</p>
+      <p>In the 2026-12-22 snapshot, GPT-Ada, an invitation-only OpenAI preview, leads the updated set (S4) with 174.6 and holds #1 in 96% of bootstrap resamples. Claude Opus 5.6 debuts at #2 with 173.6 and Gemini Helium at #13 with 166.2. Both scores are provisional, because Epoch has not rated these models yet.</p>
+    </div>
     <div class="tiles" id="tiles"></div>
     <div class="hero-actions">
       <button class="btn primary" type="button" data-compare="GPT-Ada|Claude Opus 5.6">Compare GPT-Ada and Opus 5.6</button>
@@ -413,7 +421,7 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
 
 <div id="tip" role="tooltip"></div>
 <div class="scrim" id="scrim" hidden></div>
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden></aside>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden></div>
 <!-- bump ?v= after editing so browsers don't keep a stale copy -->
 <script src="data.js?v=5"></script>
 <script src="app.js?v=16"></script>

@@ -2,9 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>Current Capabilities Index (CCI)</title>
 <!-- The site lives in site/ so its download links can reach the archive next to it. -->
-<meta http-equiv="refresh" content="0; url=site/">
+<!-- The script keeps the filter query and section hash of a shared link; the meta refresh is the no-JS fallback. -->
+<script>location.replace('site/' + location.search + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=site/"></noscript>
 <link rel="canonical" href="site/">
 </head>
 <body>
