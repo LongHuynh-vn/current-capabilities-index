@@ -47,7 +47,7 @@
     F.bench = ['epoch', 'swap', 'new'].includes(p.get('bench')) ? p.get('bench') : 'all';
   }
   function writeUrl() {
-    // keep parameters owned by other parts of the page (the timeline's tv/tm/tc/tw)
+    // keep parameters owned by other parts of the page (the timeline's start with "t")
     const p = new URLSearchParams(location.search);
     ['q', 'labs', 'weights', 'from', 'to', 'min', 'bench'].forEach((k) => p.delete(k));
     if (F.q) p.set('q', F.q);

@@ -12,8 +12,10 @@
   const monthLabel = (t) => { const d = new Date(t); return `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
 
   // ------------------------------------------------------------ data
+  // same closed / open split as the page's weights filter (an invitation-only model counts as closed)
+  const accessOf = (r) => ({ open: 'Open weights', closed: 'Closed weights' }[App.weightsOf(r)] || 'Unknown weights');
   const PTS = D.leaderboard.filter((r) => r.date).map((r) => ({
-    m: r.m, org: r.org, t: Date.parse(r.date), date: r.date, access: r.access, country: r.country,
+    m: r.m, org: r.org, t: Date.parse(r.date), date: r.date, access: accessOf(r), country: r.country,
     official: r.official, S2: r.S2, S4: r.S4, S5: r.S5, noSpire: r.noSpire, prov: !!r.prov,
   }));
   const SNAP = Date.parse(D.snapshot);
@@ -1081,7 +1083,7 @@
     const pts = visible(k).filter((p) => p.t >= w[0] && p.t <= w[1]);
     const rec = new Set(records(visible(k), k).map((p) => p.m));
     makeTable(box, [
-      { l: 'Model', f: (r) => r.m, sw: (r) => colorOfP(r) },
+      { l: 'Model', key: true, f: (r) => r.m, m: (r) => r.m, sw: (r) => colorOfP(r) },
       { l: 'Organization', f: (r) => r.org },
       { l: 'Released', f: (r) => r.date },
       { l: 'Weights', f: (r) => (r.access || '').replace(' weights', '') },
