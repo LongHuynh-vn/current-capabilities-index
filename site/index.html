@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <!-- set a saved theme before the first paint, so a dark-theme reader doesn't get a white flash while data.js loads -->
 <script>try { const t = localStorage.getItem('eci-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) { /* storage blocked: follow the system theme */ }</script>
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 <a class="skip-link" href="#top">Skip to content</a>
@@ -135,7 +135,7 @@
       <div class="legend" id="lb-legend"></div>
       <div class="chart" id="lb-chart"></div>
       <div class="table-wrap" id="lb-table" hidden></div>
-      <p class="note">"Provisional" models have no official Epoch score yet, so their CCI is our raw fit plus the average frontier offset. It rests on 13 benchmarks for Claude Opus 5.6 and Sonnet 5.6 and 8 for Gemini Helium, and none of them has a SpireClimb score, so expect these numbers to move. GPT-Ada has 11 benchmarks, all from Epoch's set. Fable 5.2 has 34.</p>
+      <p class="note">Provisional models (†) have no official Epoch score yet, so their CCI is our raw fit plus the average frontier offset. It rests on 13 benchmarks for Claude Opus 5.6 and Sonnet 5.6 and 8 for Gemini Helium, and none of them has a SpireClimb score, so expect these numbers to move. GPT-Ada has 11 benchmarks, all from Epoch's set. Fable 5.2 has 34.</p>
     </div>
   </section>
 
@@ -424,9 +424,9 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden></div>
 <!-- bump ?v= after editing so browsers don't keep a stale copy -->
 <script src="data.js?v=5"></script>
-<script src="app.js?v=16"></script>
-<script src="filters.js?v=15"></script>
-<script src="timeline.js?v=11"></script>
-<script src="profile.js?v=10"></script>
+<script src="app.js?v=17"></script>
+<script src="filters.js?v=16"></script>
+<script src="timeline.js?v=12"></script>
+<script src="profile.js?v=11"></script>
 </body>
 </html>

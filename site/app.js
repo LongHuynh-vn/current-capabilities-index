@@ -108,12 +108,14 @@
   });
   App.META = META;
   App.filter = { q: '', orgs: null, access: 'all', from: null, to: null, minEci: null, bench: 'all' };
+  // Epoch files invitation-only models (GPT-Ada) under "Other", but their weights are closed. "Unknown" access stays null.
+  const weightsOf = (x) => (x.access === 'Open weights' ? 'open' : x.access === 'Closed weights' || x.detail === 'Limited access' ? 'closed' : null);
+  App.weightsOf = weightsOf;
   function passes(m) {
     const f = App.filter, x = META[m] || { org: ORG[m] || 'Unknown' };
     if (f.q && !m.toLowerCase().includes(f.q) && !(x.org || '').toLowerCase().includes(f.q)) return false;
     if (f.orgs && !f.orgs.has(x.org)) return false;
-    if (f.access === 'closed' && x.access !== 'Closed weights') return false;
-    if (f.access === 'open' && x.access !== 'Open weights') return false;
+    if (f.access !== 'all' && weightsOf(x) !== f.access) return false;
     if (f.from && (!x.date || x.date < f.from)) return false;
     if (f.to && (!x.date || x.date > f.to)) return false;
     if (f.minEci != null) { const v = x.eci != null ? x.eci : x.s4; if (v == null || v < f.minEci) return false; }
@@ -1163,7 +1165,7 @@
   Object.assign(App, {
     s, h, $, lin, niceTicks, fmt, sgn, pct, quantile, short, width, isNarrow, isCompact, fitText, hbar, ORGS, orgKey, orgColor, colorOf, ORG,
     isDark, seq, div, inkOn, showTip, hideTip, bindTip, svgIn, legend, segmented, makeTable, TABLES, T, BENCH, emptyIn,
-    LA, LB, SCEN, GROUP_LABEL, STATUS_LABEL, byS4,
+    LA, LB, SCEN, GROUP_LABEL, STATUS_LABEL, byS4, PROV, PROV_NOTE, provMark,
   });
   const btn = $('theme-btn');
   const saved = localStorage.getItem('eci-theme');

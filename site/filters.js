@@ -199,11 +199,11 @@
   function noteText() {
     const out = [];
     if (F.access !== 'all') {
-      // Epoch files some models (GPT-Ada is one) under "Other", so they match neither Closed nor Open weights
-      const gone = passing({ access: 'all' }).filter((r) => r.access !== 'Closed weights' && r.access !== 'Open weights');
+      // Epoch lists the access of some older models as unknown, so they match neither Closed nor Open weights
+      const gone = passing({ access: 'all' }).filter((r) => !App.weightsOf(r));
       if (gone.length) {
         const more = gone.length - 1, one = !more;
-        out.push(`${gone[0].m}${more ? ` and ${more} other model${more > 1 ? 's' : ''}` : ''} ${one ? 'is' : 'are'} hidden: Epoch lists ${one ? 'its' : 'their'} access as "Other", not as closed or open weights.`);
+        out.push(`${gone[0].m}${more ? ` and ${more} other model${more > 1 ? 's' : ''}` : ''} ${one ? 'is' : 'are'} hidden: Epoch does not say whether ${one ? 'its' : 'their'} weights are closed or open.`);
       }
     }
     if (F.minEci != null) {
