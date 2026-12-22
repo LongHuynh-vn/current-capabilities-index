@@ -114,7 +114,11 @@ adj = lambda E, m: (sc[m] + E[m] - base[m]) if m in sc else E[m] + bias
 KEYS = [ADA, O56, A3, F, S56, A2, N, C, 'GPT-6.2 Sol', 'GPT-6 Astra', 'Claude Opus 5.5', 'GPT-6.1 Sol', HE, 'GPT-6.1 Terra',
         'Gemini 4 Argon', 'Claude Fable 5.1', 'Claude Sonnet 5.5', 'Gemini 4 Hydrogen', 'Claude Opus 5', 'GPT-6 Sol', 'Claude Fable 5',
         'GPT-5.6 Sol', 'Muse Wonder', 'Kimi K3.1 Pro', 'Muse Ember 1.1', 'Qwen4-Max', 'Tencent Hy4', 'Claude Haiku 5.5']
-LEAD = (ADA, A3)   # gap, replication and leave-one-out views: the top two models that Epoch itself scores (Opus 5.6 is provisional)
+# Models that are not public (Epoch: "Limited access"). They stay in the fit, where they move other models by less than 0.1,
+# but the headline ranking counts public models only and the site hides them by default.
+LIMITED = {r['Model'] for r in SCORES if r['eci'] and r['Model accessibility'] == 'Limited access'}
+LEAD = (A3, F)   # gap, replication and leave-one-out views: the top two public models that Epoch itself scores (Opus 5.6 is provisional)
+assert not LIMITED & set(LEAD)
 
 if __name__ == '__main__':
     print('bias', round(bias, 3), 'MAE', round(mae, 3), 'n_top', len(top))

@@ -3,7 +3,7 @@
   'use strict';
   const D = window.ECI;
   const NS = 'http://www.w3.org/2000/svg';
-  // leader and runner-up in S4 (set by build_data.py); the gap, replication and leave-one-out views compare these two
+  // the top two public models with an Epoch score (set by build_data.py); the gap, replication and leave-one-out views compare these two
   const LA = D.lead.a, LB = D.lead.b;
 
   // ---------------------------------------------------------------- helpers
@@ -107,12 +107,21 @@
     Object.assign(META[r.m], { s4: r.S4, rank: r.rank });
   });
   App.META = META;
-  App.filter = { q: '', orgs: null, access: 'all', from: null, to: null, minEci: null, bench: 'all' };
+  // `limited`: also show models that are not public. Off by default: the CCI ranks public models.
+  App.filter = { limited: false, q: '', orgs: null, access: 'all', from: null, to: null, minEci: null, bench: 'all' };
+  const LIMITED = new Set(D.leaderboard.filter((r) => r.lim).map((r) => r.m));
+  const LBROW = {}; D.leaderboard.forEach((r) => { LBROW[r.m] = r; });
+  // Unlike the other filters, this one sets who takes part in the ranking, so ranks and rank probabilities follow it.
+  const inScope = (m) => App.filter.limited || !LIMITED.has(m);
+  const rankOf = (m) => { const r = LBROW[m]; return r ? (App.filter.limited ? r.rank : r.prank) : null; };   // null: not ranked
+  const rankProbs = (t) => (App.filter.limited ? t.rank4all : t.rank4);
+  const scopeText = () => (App.filter.limited ? `all ${D.leaderboard.length} models` : `${D.leaderboard.length - LIMITED.size} public models`);
   // Epoch files invitation-only models (GPT-Ada) under "Other", but their weights are closed. "Unknown" access stays null.
   const weightsOf = (x) => (x.access === 'Open weights' ? 'open' : x.access === 'Closed weights' || x.detail === 'Limited access' ? 'closed' : null);
   App.weightsOf = weightsOf;
   function passes(m) {
     const f = App.filter, x = META[m] || { org: ORG[m] || 'Unknown' };
+    if (!inScope(m)) return false;
     if (f.q && !m.toLowerCase().includes(f.q) && !(x.org || '').toLowerCase().includes(f.q)) return false;
     if (f.orgs && !f.orgs.has(x.org)) return false;
     if (f.access !== 'all' && weightsOf(x) !== f.access) return false;
@@ -316,7 +325,6 @@
   const T = {}; D.tracked.forEach((t) => { T[t.m] = t; });
   // Show the published two-decimal scores everywhere, so charts, tables and gaps agree with the archive's CSV. The tracked
   // rows carry a third decimal, and rounding those again can land 0.01 off (171.345 is published as 171.34).
-  const LBROW = {}; D.leaderboard.forEach((r) => { LBROW[r.m] = r; });
   D.tracked.forEach((t) => {
     ['S2', 'S4', 'S5', 'S6', 'noSpire'].forEach((k) => { if (t[k] != null) t[k] = LBROW[t.m] && LBROW[t.m][k] != null ? LBROW[t.m][k] : +t[k].toFixed(2); });
     if (t.prevS4 != null) t.prevS4 = +t.prevS4.toFixed(2);
@@ -332,7 +340,7 @@
 
   // ---------------------------------------------------------------- tiles
   function renderTiles() {
-    const a = T[LA], b = T[LB], el = $('tiles');
+    const [a, second] = byS4.filter((t) => inScope(t.m)), el = $('tiles');   // either can be provisional, unlike LA and LB
     el.replaceChildren();
     const tile = (cls, label, value, sub, sw) => {
       const t = h('div', { class: 'tile ' + cls }, el);
@@ -342,11 +350,12 @@
       h('div', { class: 'value', text: value }, t);
       h('div', { class: 'sub', text: sub }, t);
     };
-    tile('hero-tile', `${LA}, CCI`, fmt(a.S4), `Epoch official ${fmt(a.official)}`, colorOf(LA));
-    const second = byS4.find((t) => t.m !== LA);   // can be a provisional model, unlike LB
-    tile('', `Lead over ${short(second.m)}`, sgn(a.S4 - second.S4), second.prov ? `#2 is provisional. Over ${short(LB)}: ${sgn(a.S4 - b.S4)}` : `On Epoch's set: ${sgn(a.official - second.official)}`);
-    tile('', 'Holds #1 when resampled', pct(a.rank4[0]), `of ${D.nboot} resamples, 20% of benchmarks dropped each`);
-    tile('', 'Benchmarks in S4', String(D.nbenchS4), `${D.nobsS4.toLocaleString()} scores across ${D.nmodelsS4} models`);
+    tile('hero-tile', `${a.m}, CCI`, fmt(a.S4), a.prov ? 'Provisional: no Epoch score yet' : `Epoch official ${fmt(a.official)}`, colorOf(a.m));
+    const provs = [a, second].filter((t) => t.prov).map((t) => short(t.m));
+    tile('', `Lead over ${short(second.m)}`, sgn(a.S4 - second.S4), provs.length ? `${provs.join(' and ')} ${provs.length > 1 ? 'are' : 'is'} provisional` : `On Epoch's set: ${sgn(a.official - second.official)}`);
+    // resampling only drops scores a model has; it says nothing about the ones a provisional model still lacks
+    tile('', 'Holds #1 when resampled', share(rankProbs(a)[0]), `of ${D.nboot} resamples, 20% of benchmarks dropped each${a.prov ? '. Does not cover its missing scores' : ''}`);
+    tile('', 'Benchmarks in S4', String(D.nbenchS4), `${D.nobsS4.toLocaleString()} scores in the fit`);
   }
 
   // ---------------------------------------------------------------- leaderboard
@@ -357,20 +366,25 @@
     { k: 'S2', l: 'S2', long: 'S2: version swaps only' },
     { k: 'noSpire', l: 'S4 − SpireClimb', long: 'S4 without SpireClimb' },
   ];
-  // A model's place among all models in the CCI, per scenario: the same numbers as the All models table and the
-  // profiles, so a filter never renumbers the rows it leaves.
+  // A model's place among all models in the ranking, per scenario: the same numbers as the All models table and the
+  // profiles. Only the "Public only" switch changes who is ranked; no other filter renumbers the rows it leaves.
   const RANK = {};
-  SCEN.forEach(({ k }) => {
-    RANK[k] = {};
-    D.leaderboard.filter((r) => r[k] != null).sort((a, b) => b[k] - a[k] || a.rank - b.rank).forEach((r, i) => { RANK[k][r.m] = k === 'S4' ? r.rank : i + 1; });
-  });
+  D.bench.forEach((b) => { b.allObs = b.obs; });
+  function applyScope() {
+    // each benchmark's observed scores, count and best score follow the switch too (its fitted curve does not)
+    D.bench.forEach((b) => { b.obs = b.allObs.filter(([m]) => inScope(m)); b.n = b.obs.length; b.best = Math.max(...b.obs.map(([, v]) => v)); });
+    SCEN.forEach(({ k }) => {
+      RANK[k] = {};
+      D.leaderboard.filter((r) => r[k] != null && inScope(r.m)).sort((a, b) => b[k] - a[k] || a.rank - b.rank).forEach((r, i) => { RANK[k][r.m] = k === 'S4' ? rankOf(r.m) : i + 1; });
+    });
+  }
   const lbRows = () => D.tracked.filter((t) => passes(t.m)).sort((a, b) => RANK[lbScen][a.m] - RANK[lbScen][b.m]);
-  const NO_TRACKED = `None of the ${D.tracked.length} tracked models match the current filters.`;
+  const NO_TRACKED = 'None of the tracked models match the current filters.';
   let lbScen = 'S4', lbState = null, lbOrderT = 0;
   function renderLeaderboard(animate) {
     const sc = SCEN.find((x) => x.k === lbScen);
     segmented($('lb-scen'), SCEN, lbScen, (k) => { lbScen = k; renderLeaderboard(true); refreshTable('lb'); });
-    $('lb-sub').textContent = `${sc.long} · ${D.nbench[lbScen]} benchmarks · # is the rank among all ${D.leaderboard.length} models`;
+    $('lb-sub').textContent = `${sc.long} · ${D.nbench[lbScen]} benchmarks · # is the rank among ${scopeText()}`;
     const hasBoot = lbScen === 'S4' || lbScen === 'S5';
     const legItems = [
       { l: 'CCI score, by lab', c: 'linear-gradient(90deg, var(--org-openai) 0 33%, var(--org-anthropic) 33% 66%, var(--org-google) 66%)' },
@@ -392,7 +406,7 @@
     const key = [W, isDark(), rows.map((r) => r.m).sort().join(',')].join('|');
     // fixed domain across scenarios so toggling compares positions
     let lo = Infinity, hi = -Infinity;
-    D.tracked.forEach((t) => {
+    D.tracked.filter((t) => inScope(t.m)).forEach((t) => {
       SCEN.forEach((c) => { if (t[c.k] != null) { lo = Math.min(lo, t[c.k]); hi = Math.max(hi, t[c.k]); } });
       if (t.official) { lo = Math.min(lo, t.official); hi = Math.max(hi, t.official); }
       if (t.b4) hi = Math.max(hi, t.b4.hi);
@@ -439,7 +453,7 @@
               { v: fmt(v), l: `${SCEN.find((q) => q.k === lbScen).l} · #${RANK[lbScen][t.m]}`, c },
               ...(t.official != null ? [{ v: `${fmt(t.official)} [${fmt(t.lo, 1)}–${fmt(t.hi, 1)}]`, l: 'Epoch official [CI]' }] : provRows(t.m)),
               ...(b ? [{ v: `${fmt(b.med)} [${fmt(b.lo, 1)}–${fmt(b.hi, 1)}]`, l: 'bootstrap median [5–95%]' }] : []),
-              ...(lbScen === 'S4' ? [{ v: pct(t.rank4[0], 1), l: 'resamples at #1' }] : []),
+              ...(lbScen === 'S4' ? [{ v: pct(rankProbs(t)[0], 1), l: 'resamples at #1' }] : []),
               { v: String(t.n), l: 'benchmarks in S4 · click for profile' },
             ],
           };
@@ -540,8 +554,8 @@
           { v: fmt(med), l: 'median', c },
           ...provRows(t.m),
           { v: `${fmt(t.b4.lo, 1)}–${fmt(t.b4.hi, 1)}`, l: '5–95% range' },
-          { v: pct(t.rank4[0], 1), l: 'resamples at #1' },
-          { v: pct(t.rank4[1], 1), l: 'resamples at #2' },
+          { v: pct(rankProbs(t)[0], 1), l: 'resamples at #1' },
+          { v: pct(rankProbs(t)[1], 1), l: 'resamples at #2' },
         ],
       }), true);
       g.classList.add('clickable');
@@ -556,10 +570,7 @@
     { l: 'Median', num: true, f: (r) => fmt(r.b4.med) },
     { l: '5%', num: true, f: (r) => fmt(r.b4.lo, 1) },
     { l: '95%', num: true, f: (r) => fmt(r.b4.hi, 1) },
-    { l: 'P(#1)', num: true, f: (r) => pct(r.rank4[0], 1) },
-    { l: 'P(#2)', num: true, f: (r) => pct(r.rank4[1], 1) },
-    { l: 'P(#3)', num: true, f: (r) => pct(r.rank4[2], 1) },
-    { l: 'P(#4)', num: true, f: (r) => pct(r.rank4[3], 1) },
+    ...[0, 1, 2, 3].map((i) => ({ l: `P(#${i + 1})`, num: true, f: (r) => pct(rankProbs(r)[i], 1) })),
   ], byS4.filter((t) => t.b4 && passes(t.m)), { empty: NO_TRACKED });
 
   // ---------------------------------------------------------------- heatmaps
@@ -607,22 +618,23 @@
       });
     });
   }
-  const TOP_N = D.pair.keys.length;
+  const TOP_N = D.pair.keys.length - LIMITED.size;   // the data has spare models, so the top 7 is full with and without the limited ones
+  const topN = () => byS4.filter((t) => inScope(t.m)).slice(0, TOP_N);
   // whole percents, but never "0%" or "100%" for something that did happen at least once the other way
   const share = (v) => (v > 0 && v < 0.01 ? '<1%' : v < 1 && v > 0.99 ? '>99%' : pct(v));
   function renderRank() {
-    const models = byS4.slice(0, TOP_N).filter((t) => passes(t.m));
+    const models = topN().filter((t) => passes(t.m));
     if (!models.length) { emptyIn($('rank-chart'), `None of the top ${TOP_N} models match the current filters.`); return; }
     // the ranks are fixed: a filter hides models, it does not move the ones that stay
-    heat($('rank-chart'), models.map((t) => t.m), byS4.slice(0, TOP_N).map((_, j) => '#' + (j + 1)),
-      (i, j) => models[i].rank4[j],
+    heat($('rank-chart'), models.map((t) => t.m), topN().map((_, j) => '#' + (j + 1)),
+      (i, j) => rankProbs(models[i])[j],
       (v) => v < 0.0005 ? null : seq(0.12 + 0.88 * v),
       'Heatmap of rank probabilities',
       (i, j, v) => ({ title: models[i].m, rows: [{ v: pct(v, 1), l: `of resamples at rank ${j + 1}` }, ...provRows(models[i].m)] }),
       { label: (v) => v < 0.0005 ? '' : share(v), rowTitle: (m) => `${m}, share of resamples at each rank`, colText: (c) => c });
   }
   function renderPair() {
-    const keys = D.pair.keys.filter(passes).sort((a, b) => T[b].S4 - T[a].S4);
+    const keys = topN().map((t) => t.m).filter(passes);
     if (keys.length < 2) { emptyIn($('pair-chart'), `Needs at least two of the top ${TOP_N} models in the current filter.`); return; }
     const idx = (k) => D.pair.keys.indexOf(k);
     heat($('pair-chart'), keys, keys,
@@ -711,7 +723,7 @@
   function renderScenTable() {
     const sc = [['S2', 'S2 (version swaps only)'], ['S4', 'S4 (headline)'], ['S5', 'S5 (− saturated)'], ['S6', 'S6 (− near-saturated)'], ['noSpire', 'S4 without SpireClimb']];
     const rows = sc.map(([k, l]) => {
-      const top = D.tracked.filter((t) => t[k] != null).sort((a, b) => b[k] - a[k]).slice(0, 4);
+      const top = D.tracked.filter((t) => t[k] != null && inScope(t.m)).sort((a, b) => b[k] - a[k]).slice(0, 4);
       return { k, l, top };
     });
     makeTable($('scen-table'), [
@@ -1038,7 +1050,7 @@
   // ---------------------------------------------------------------- all-models table
   let allSort = { col: 0, dir: 1 }, allShowAll = false;
   const ALLCOLS = [
-    { l: 'Rank', num: true, f: (r) => String(r.rank), k: (r) => r.rank },
+    { l: 'Rank', num: true, f: (r) => String(rankOf(r.m)), k: (r) => rankOf(r.m) },
     { ...MODEL_COL, k: (r) => r.m },
     { l: 'Organization', f: (r) => r.org, k: (r) => r.org, cls: () => 'dim' },
     { l: 'Released', f: (r) => r.date || '—', k: (r) => r.date || null, desc: true, cls: () => 'dim' },
@@ -1118,12 +1130,12 @@
     const all = D.fresh.filter((r) => passes(r.m)), recent = all.filter(isRecent);
     const foldable = recent.length > 0 && recent.length < all.length;
     const rows = foldable && !freshAll ? recent : all;
-    const prov = D.fresh.filter((r) => PROV.has(r.m)).map((r) => r.m), nRecent = D.fresh.filter(isRecent).length;
-    $('new-sub').textContent = `${D.fresh.length} models are new since ${D.prevSnapshot}: ${nRecent} came out in the last ${NEW_DAYS} days, and ${D.fresh.length - nRecent} are older models that Epoch has only now scored. ` +
+    const ranked = D.fresh.filter((r) => inScope(r.m)), prov = ranked.filter((r) => PROV.has(r.m)).map((r) => r.m), nRecent = ranked.filter(isRecent).length;
+    $('new-sub').textContent = `${ranked.length} ${App.filter.limited ? '' : 'public '}models are new since ${D.prevSnapshot}: ${nRecent} came out in the last ${NEW_DAYS} days, and ${ranked.length - nRecent} are older models that Epoch has only now scored. ` +
       (prov.length ? `${andList(prov)} (†) ${prov.length > 1 ? 'are' : 'is'} provisional: Epoch has not scored ${prov.length > 1 ? 'them' : 'it'} yet. ` : '') +
-      `Rank is the model's place in the CCI (S4) among all ${D.leaderboard.length} models.`;
+      `Rank is the model's place in the CCI (S4) among ${scopeText()}.`;
     makeTable($('new-table'), [
-      { l: 'Rank', num: true, f: (r) => String(r.rank) },
+      { l: 'Rank', num: true, f: (r) => String(rankOf(r.m)) },
       MODEL_COL,
       { l: 'Organization', f: (r) => r.org, cls: () => 'dim' },
       { l: 'Released', f: (r) => r.date || '—', cls: () => 'dim' },
@@ -1154,6 +1166,7 @@
 
   // ---------------------------------------------------------------- render + theme
   function renderCharts() {
+    applyScope();
     renderTiles(); renderFresh(); renderLeaderboard(); renderRidge(); renderRank(); renderPair(); renderGap(); renderScenTable();
     renderLoo(); renderSpire(); renderExplorerControls(); renderScatter(); renderCurve(); renderInfo(); renderCoverage();
     App.charts.forEach((fn) => fn());
@@ -1166,6 +1179,7 @@
     s, h, $, lin, niceTicks, fmt, sgn, pct, quantile, short, width, isNarrow, isCompact, fitText, hbar, ORGS, orgKey, orgColor, colorOf, ORG,
     isDark, seq, div, inkOn, showTip, hideTip, bindTip, svgIn, legend, segmented, makeTable, TABLES, T, BENCH, emptyIn,
     LA, LB, SCEN, GROUP_LABEL, STATUS_LABEL, byS4, PROV, PROV_NOTE, provMark,
+    LIMITED, inScope, rankOf, rankProbs, scopeText,
   });
   const btn = $('theme-btn');
   const saved = localStorage.getItem('eci-theme');

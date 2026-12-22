@@ -8,7 +8,7 @@
 <meta name="color-scheme" content="light dark">
 <!-- set a saved theme before the first paint, so a dark-theme reader doesn't get a white flash while data.js loads -->
 <script>try { const t = localStorage.getItem('eci-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) { /* storage blocked: follow the system theme */ }</script>
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <a class="skip-link" href="#top">Skip to content</a>
@@ -53,6 +53,7 @@
         <option value="new">New benchmarks</option>
       </select>
     </div>
+    <label class="fb-check" title="Hides models that are not open to the public. Right now that is GPT-Ada, an invitation-only preview."><input type="checkbox" id="f-public" checked> Public only</label>
     <span class="fb-count" id="f-count" aria-live="polite"></span>
     <button class="fb-link" id="f-reset" type="button" aria-label="Reset filters">Reset</button>
     <p class="fb-note" id="f-note" aria-live="polite" hidden></p>
@@ -63,14 +64,14 @@
   <!-- ============ HERO ============ -->
   <section class="hero">
     <div class="eyebrow">Current Capabilities Index (CCI) · independent re-fit · not affiliated with Epoch AI</div>
-    <h1>GPT-Ada takes #1, with Claude Opus 5.6 about a point behind</h1>
+    <h1>Claude Opus 5.6 is #1 among public models, on a provisional score</h1>
     <div class="lede">
       <p>The Current Capabilities Index (CCI) is the Epoch Capabilities Index (ECI) re-fit on Epoch's own data, on the same scale. Outdated benchmark versions are replaced with current ones and eight newer frontier benchmarks are added.</p>
-      <p>In the 2026-12-22 snapshot, GPT-Ada, an invitation-only OpenAI preview, leads the updated set (S4) with 174.6 and holds #1 in 96% of bootstrap resamples. Claude Opus 5.6 debuts at #2 with 173.6 and Gemini Helium at #13 with 166.2. Both scores are provisional, because Epoch has not rated these models yet.</p>
+      <p>In the 2026-12-22 snapshot, Claude Opus 5.6 debuts at 173.6 on the updated set (S4), ahead of GPT-6.3 Astra at 171.5 and Claude Fable 5.2 at 170.4. Its score is provisional, because Epoch has not rated it yet. The ranking covers public models only: OpenAI's invitation-only GPT-Ada scores higher (174.6) and is hidden until you turn off "Public only".</p>
     </div>
     <div class="tiles" id="tiles"></div>
     <div class="hero-actions">
-      <button class="btn primary" type="button" data-compare="GPT-Ada|Claude Opus 5.6">Compare GPT-Ada and Opus 5.6</button>
+      <button class="btn primary" type="button" data-compare="Claude Opus 5.6|GPT-6.3 Astra">Compare Opus 5.6 and GPT-6.3 Astra</button>
       <button class="btn" type="button" data-profile="Gemini Helium">Open the Gemini Helium profile</button>
       <span class="hint">Click any model in any chart to open its profile.</span>
     </div>
@@ -79,7 +80,7 @@
   <!-- ============ WHAT'S NEW ============ -->
   <section id="whats-new">
     <h2>What changed since 2026-12-17</h2>
-    <p class="section-intro">This snapshot uses Epoch's data as of 2026-12-22, which adds GPT-Ada and 16 other models, GPT-6.3 Astra's missing scores and Epoch's own refit of every official score. We also add three models that Epoch has not scored yet: Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium.</p>
+    <p class="section-intro">This snapshot uses Epoch's data as of 2026-12-22, which adds 16 public models and the invitation-only GPT-Ada, GPT-6.3 Astra's missing scores and Epoch's own refit of every official score. We also add three models that Epoch has not scored yet: Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium.</p>
     <div class="card">
       <div class="card-head">
         <div class="titles">
@@ -120,7 +121,7 @@
   <!-- ============ LEADERBOARD ============ -->
   <section id="leaderboard">
     <h2>Leaderboard</h2>
-    <p class="section-intro">Scores for the 28 tracked frontier models, on the ECI scale (Claude 3.5 Sonnet = 130, GPT-5 = 150). Each scenario is reported relative to Epoch's official score, so the dot shows how far our benchmark changes move a model from where Epoch places it.</p>
+    <p class="section-intro">Scores for the tracked frontier models, on the ECI scale (Claude 3.5 Sonnet = 130, GPT-5 = 150). Each scenario is reported relative to Epoch's official score, so the dot shows how far our benchmark changes move a model from where Epoch places it.</p>
     <div class="card">
       <div class="card-head">
         <div class="titles">
@@ -135,7 +136,7 @@
       <div class="legend" id="lb-legend"></div>
       <div class="chart" id="lb-chart"></div>
       <div class="table-wrap" id="lb-table" hidden></div>
-      <p class="note">Provisional models (†) have no official Epoch score yet, so their CCI is our raw fit plus the average frontier offset. It rests on 13 benchmarks for Claude Opus 5.6 and Sonnet 5.6 and 8 for Gemini Helium, and none of them has a SpireClimb score, so expect these numbers to move. GPT-Ada has 11 benchmarks, all from Epoch's set. Fable 5.2 has 34.</p>
+      <p class="note">Provisional models (†) have no official Epoch score yet, so their CCI is our raw fit plus the average frontier offset. It rests on 13 benchmarks for Claude Opus 5.6 and Sonnet 5.6 and 8 for Gemini Helium, and none of them has a SpireClimb score, so expect these numbers to move. Fable 5.2 has 34 benchmarks, for comparison. Turning off "Public only" at the top adds GPT-Ada, which has 11 benchmarks, all from Epoch's set. The switch changes ranks, not scores.</p>
     </div>
   </section>
 
@@ -159,7 +160,7 @@
         <div class="card-head">
           <div class="titles">
             <h3>Probability of each rank</h3>
-            <p class="sub">Share of resamples in which a model lands at each rank, counted among the 28 tracked models.</p>
+            <p class="sub">Share of resamples in which a model lands at each rank, counted among the tracked models.</p>
           </div>
         </div>
         <div class="chart" id="rank-chart"></div>
@@ -178,13 +179,13 @@
 
   <!-- ============ SENSITIVITY ============ -->
   <section id="sensitivity">
-    <h2>The lead across every variant</h2>
-    <p class="section-intro">The GPT-Ada − GPT-6.3 Astra gap under every benchmark set we tried. These are the top two models that Epoch itself has scored; Claude Opus 5.6 has no Epoch score to compare against yet. Replications on Epoch's own set are raw fits; the other rows are adjusted relative to Epoch. GPT-Ada stays ahead in every variant, by 2.3 to 5.4 points.</p>
+    <h2>GPT-6.3 Astra and Fable 5.2 across every variant</h2>
+    <p class="section-intro">The GPT-6.3 Astra − Fable 5.2 gap under every benchmark set we tried. These are the top two public models that Epoch itself has scored; Claude Opus 5.6 has no Epoch score to compare against yet. Replications on Epoch's own set are raw fits; the other rows are adjusted relative to Epoch. Astra leads by 2.6 points in Epoch's scores and by about 1 point in the CCI. Without SpireClimb, Fable 5.2 is ahead in the CCI by 0.5.</p>
     <div class="card">
       <div class="card-head">
         <div class="titles">
-          <h3>GPT-Ada minus GPT-6.3 Astra, ECI points</h3>
-          <p class="sub">To the right, GPT-Ada is ahead. To the left, GPT-6.3 Astra is ahead.</p>
+          <h3>GPT-6.3 Astra minus Fable 5.2, ECI points</h3>
+          <p class="sub">To the right, GPT-6.3 Astra is ahead. To the left, Fable 5.2 is ahead.</p>
         </div>
         <button class="table-toggle" data-for="gap" type="button">Show table</button>
       </div>
@@ -205,8 +206,8 @@
 
   <!-- ============ WHY EPOCH DIFFERS ============ -->
   <section id="epoch-gap">
-    <h2>What drives GPT-Ada's lead</h2>
-    <p class="section-intro">Epoch lists GPT-Ada at 177.39 on 11 benchmarks and GPT-6.3 Astra at 174.75 on 15. To see what drives the 2.6-point gap, we refit Epoch's set with each benchmark removed in turn and recorded how the gap changed. Only SpireClimb matters much, and it holds the gap down: without it, GPT-Ada's lead grows by 2 points. Switch to S4 to run the same check on the CCI.</p>
+    <h2>What drives Astra's lead over Fable 5.2</h2>
+    <p class="section-intro">Epoch lists GPT-6.3 Astra at 174.75 on 15 benchmarks and Fable 5.2 at 172.11 on 24. To see what drives the 2.6-point gap, we refit Epoch's set with each benchmark removed in turn and recorded how the gap changed. SpireClimb explains most of it: without it, almost nothing of the lead is left. Switch to S4 to run the same check on the CCI.</p>
     <div class="grid-2">
       <div class="card">
         <div class="card-head">
@@ -282,7 +283,7 @@
       <div class="card-head">
         <div class="titles">
           <h3>Who has scores where</h3>
-          <p class="sub">Observed score for each tracked model on each S4 benchmark, ordered by frontier information. A blank cell means no score. Coverage differs a lot: Fable 5.2 has 34 benchmarks, GPT-6.3 Astra 24, Claude Opus 5.6 13, GPT-Ada 11 and Gemini Helium 8.</p>
+          <p class="sub">Observed score for each tracked model on each S4 benchmark, ordered by frontier information. A blank cell means no score. Coverage differs a lot: Fable 5.2 has 34 benchmarks, GPT-6.3 Astra 24, Claude Opus 5.6 13 and Gemini Helium 8.</p>
         </div>
       </div>
       <div class="chart" id="cov-chart"></div>
@@ -335,7 +336,7 @@
 
   <!-- ============ ALL MODELS ============ -->
   <section id="all-models">
-    <h2>All 292 models</h2>
+    <h2>All models</h2>
     <p class="section-intro">Every model in the S4 fit with its official Epoch score and each scenario. Click a column header to sort, or a row to open the model's profile. The filters at the top apply here too.</p>
     <div class="card">
       <div class="table-wrap" id="all-table"></div>
@@ -394,7 +395,7 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
       <li><strong>2026-11-11:</strong> replace outdated benchmark versions and add newer frontier benchmarks (S4).</li>
       <li><strong>2026-11-18:</strong> S4 stays the standard. Saturated benchmarks stay in, because removing them leaves the ranking unchanged and thins coverage. Vals Index is not added: it is a GDP-weighted composite, overlaps with Terminal-Bench, and its legal and tax parts barely track general capability.</li>
       <li><strong>2026-12-17:</strong> refresh on Epoch's 2026-12-17 data. When a benchmark publishes a new version that re-runs its models (AA-3D v2, Chartography v1.1), the whole table is replaced rather than mixing versions. The same rule moves FrontierCode 2.0 to Cognition's rescored board.</li>
-      <li><strong>2026-12-22:</strong> refresh on Epoch's 2026-12-22 data. Major models released since the last snapshot enter as provisional before Epoch scores them, and are replaced by Epoch's rows once it does.</li>
+      <li><strong>2026-12-22:</strong> refresh on Epoch's 2026-12-22 data. Major models released since the last snapshot enter as provisional before Epoch scores them, and are replaced by Epoch's rows once it does. The ranking covers public models only. A model that Epoch lists as "Limited access" (GPT-Ada) stays in the fit, where it moves other scores by less than 0.1, but it is unranked and hidden by default.</li>
     </ul>
   </section>
 
@@ -408,7 +409,7 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
     <div class="card">
       <h3>Downloads</h3>
       <ul class="prose" style="margin:8px 0 0;padding-left:20px">
-        <li><a href="../eci-custom-2026-11-18/results/final/leaderboard_all_models.csv">leaderboard_all_models.csv</a>: 292 models, all scenarios</li>
+        <li><a href="../eci-custom-2026-11-18/results/final/leaderboard_all_models.csv">leaderboard_all_models.csv</a>: 292 models including GPT-Ada, all scenarios, with ranks for all models and for public ones</li>
         <li><a href="../eci-custom-2026-11-18/results/final/bootstrap_S4_summary.csv">bootstrap_S4_summary.csv</a> and <a href="../eci-custom-2026-11-18/results/final/bootstrap_S5_summary.csv">bootstrap_S5_summary.csv</a></li>
         <li><a href="../eci-custom-2026-11-18/data/external/INDEX.csv">data/external/INDEX.csv</a>: every hand-collected benchmark table</li>
         <li><a href="data.js">data.js</a>: everything this page draws, generated by <code>build_data.py</code></li>
@@ -423,10 +424,10 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
 <div class="scrim" id="scrim" hidden></div>
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden></div>
 <!-- bump ?v= after editing so browsers don't keep a stale copy -->
-<script src="data.js?v=5"></script>
-<script src="app.js?v=17"></script>
-<script src="filters.js?v=16"></script>
-<script src="timeline.js?v=12"></script>
-<script src="profile.js?v=11"></script>
+<script src="data.js?v=6"></script>
+<script src="app.js?v=18"></script>
+<script src="filters.js?v=17"></script>
+<script src="timeline.js?v=13"></script>
+<script src="profile.js?v=12"></script>
 </body>
 </html>

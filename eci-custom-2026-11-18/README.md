@@ -12,16 +12,16 @@ It runs on Epoch's official dataset, then swaps outdated benchmark versions for 
 
 | # | Model | Epoch official | S4 | P(rank) |
 |---|---|---|---|---|
-| 1 | GPT-Ada | 177.39 | **174.63** | 0.96 |
-| 2 | Claude Opus 5.6 (provisional) | — | **173.61** | 0.96 |
-| 3 | GPT-6.3 Astra | 174.75 | **171.49** | 0.84 |
-| 4 | Claude Fable 5.2 | 172.11 | **170.41** | 0.84 |
-| 5 | Claude Sonnet 5.6 (provisional) | — | **169.28** | 0.76 |
-| 6 | GPT-6.2 Astra | 171.07 | 169.02 | 0.79 |
-| 7 | Gemini 4 Neon | 170.90 | 168.46 | 0.56 |
-| 13 | Gemini Helium (provisional) | — | 166.21 | |
+| 1 | Claude Opus 5.6 (provisional) | — | **173.61** | 1.00 |
+| 2 | GPT-6.3 Astra | 174.75 | **171.49** | 0.84 |
+| 3 | Claude Fable 5.2 | 172.11 | **170.41** | 0.84 |
+| 4 | Claude Sonnet 5.6 (provisional) | — | **169.28** | 0.76 |
+| 5 | GPT-6.2 Astra | 171.07 | 169.02 | 0.79 |
+| 6 | Gemini 4 Neon | 170.90 | 168.46 | 0.56 |
+| 12 | Gemini Helium (provisional) | — | 166.21 | |
+| not ranked | GPT-Ada (invitation only) | 177.39 | 174.63 | |
 
-Provisional models have no official Epoch score yet; their S4 is the raw fit plus the mean frontier offset. See `RESULTS.md`.
+Ranks count public models only. Provisional models have no official Epoch score yet; their S4 is the raw fit plus the mean frontier offset. See `RESULTS.md`.
 
 Earlier headlines are kept in `RESULTS.md`: 2026-12-17 (GPT-6.3 Astra 171.87, Fable 5.2 170.65; `run8.py`) and 2026-11-18 (Fable 5.2 172.57, GPT-6.2 Astra 171.27; `run6.py`).
 
@@ -106,4 +106,5 @@ cd code && python3 run9.py
   - Refresh on Epoch's 2026-12-22 data (17 new models incl. GPT-Ada, Epoch's ARC rescaling and refit). S4 stays the standard.
   - Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium enter as provisional, before Epoch scores them (METHODOLOGY.md, section 5).
   - Opus 5.6 and Sonnet 5.6 get no Terminal-Bench 4.1 score: Anthropic's launch table does not match the public board.
-  - The gap views compare GPT-Ada and GPT-6.3 Astra, the top two models with an official Epoch score.
+  - The ranking covers public models only. Models that Epoch lists as "Limited access" (GPT-Ada) stay in the fit but are unranked, and the site hides them by default (`LIMITED` in `run9.py`).
+  - The gap views compare GPT-6.3 Astra and Claude Fable 5.2, the top two public models with an official Epoch score.

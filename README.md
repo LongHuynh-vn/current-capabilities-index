@@ -8,14 +8,14 @@ Snapshot: **2026-12-22** (previous: 2026-12-17, 2026-11-18).
 
 | # | Model | Epoch ECI | CCI (S4) |
 |---|---|---|---|
-| 1 | GPT-Ada | 177.39 | **174.63** |
-| 2 | Claude Opus 5.6 | not yet | **173.61** (provisional) |
-| 3 | GPT-6.3 Astra | 174.75 | **171.49** |
-| 4 | Claude Fable 5.2 | 172.11 | **170.41** |
-| 5 | Claude Sonnet 5.6 | not yet | **169.28** (provisional) |
-| 13 | Gemini Helium | not yet | **166.21** (provisional) |
+| 1 | Claude Opus 5.6 | not yet | **173.61** (provisional) |
+| 2 | GPT-6.3 Astra | 174.75 | **171.49** |
+| 3 | Claude Fable 5.2 | 172.11 | **170.41** |
+| 4 | Claude Sonnet 5.6 | not yet | **169.28** (provisional) |
+| 5 | GPT-6.2 Astra | 171.07 | **169.02** |
+| 12 | Gemini Helium | not yet | **166.21** (provisional) |
 
-GPT-Ada (OpenAI, invitation-only preview, 2026-12-21) is #1 and holds that rank in 96% of 160 bootstrap resamples. Claude Opus 5.6 (2026-12-21) debuts at #2.
+**The ranking covers public models only.** GPT-Ada (OpenAI, 2026-12-21) is an invitation-only preview, so it is unranked. It scores 174.63 (Epoch 177.39), above every public model. On the site it is hidden by default; turn off "Public only" in the filter bar to include it.
 
 **Provisional** means Epoch has not scored the model yet. Its CCI is our raw fit plus the average frontier offset, on fewer benchmarks (13 for Opus 5.6 and Sonnet 5.6, 8 for Gemini Helium) and without a SpireClimb score, so expect it to move.
 

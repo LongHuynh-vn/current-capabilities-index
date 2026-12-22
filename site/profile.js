@@ -112,7 +112,7 @@
     const cr = h('div', { class: 'dr-compare' }, sub);
     const sel = h('select', { 'aria-label': 'Compare with another model' }, cr);
     h('option', { value: '', text: 'Compare with another model…' }, sel);
-    MODELS.filter((m) => m !== cur).forEach((m) => h('option', { value: m, text: `${m}  ·  ${fmt(LB[m].S4, 1)}${isProv(m) ? ' (provisional)' : ''}` }, sel));
+    MODELS.filter((m) => m !== cur && (App.inScope(m) || m === cmp)).forEach((m) => h('option', { value: m, text: `${m}  ·  ${fmt(LB[m].S4, 1)}${isProv(m) ? ' (provisional)' : ''}` }, sel));
     sel.value = cmp || '';
     // rebuilding replaces the control that was just used, so hand keyboard focus to its replacement
     sel.addEventListener('change', () => { cmp = sel.value || null; build('select'); });
@@ -134,7 +134,8 @@
     const m = cur, lb = LB[m], x = App.META[m] || {}, t = T[m];
     const tiles = h('div', { class: 'dr-tiles' }, body);
     tile(tiles, 'Epoch official', x.eci != null ? fmt(x.eci) : 'Not yet', x.lo != null ? `90% CI ${fmt(x.lo, 1)}–${fmt(x.hi, 1)}` : x.eci != null ? '' : 'not scored by Epoch');
-    tile(tiles, 'CCI (S4)', lb ? fmt(lb.S4) : '—', lb ? `#${lb.rank} of ${D.leaderboard.length}${x.eci != null ? ' · ' + sgn(lb.S4 - x.eci) + ' vs Epoch' : isProv(m) ? ' · provisional' : ''}` : '', App.colorOf(m));
+    const rank = App.rankOf(m);
+    tile(tiles, 'CCI (S4)', lb ? fmt(lb.S4) : '—', lb ? `${rank ? `#${rank} of ${App.scopeText().replace('all ', '')}` : 'Not public, so not ranked'}${x.eci != null ? ' · ' + sgn(lb.S4 - x.eci) + ' vs Epoch' : isProv(m) ? ' · provisional' : ''}` : '', App.colorOf(m));
     tile(tiles, 'Benchmarks scored', String(nObs(m)), `of ${D.nbenchS4} in the S4 fit`);
     provNote(body, [m]);
 
@@ -146,7 +147,7 @@
     }
     if (t && t.boot4 && t.boot4.length) {
       h('h3', { text: 'Bootstrap distribution (S4)' }, body);
-      h('p', { class: 'sub', text: `${t.boot4.length} refits, each dropping 20% of benchmarks. 5–95% range ${fmt(t.b4.lo, 1)}–${fmt(t.b4.hi, 1)}; #1 in ${(t.rank4[0] * 100).toFixed(0)}% of them.` }, body);
+      h('p', { class: 'sub', text: `${t.boot4.length} refits, each dropping 20% of benchmarks. 5–95% range ${fmt(t.b4.lo, 1)}–${fmt(t.b4.hi, 1)}${rank ? `; #1 in ${(App.rankProbs(t)[0] * 100).toFixed(0)}% of them` : ''}.` }, body);
       const el = h('div', { class: 'chart' }, body);
       chart(() => histogram(el, t.boot4, App.colorOf(m)));
     }
@@ -265,7 +266,7 @@
     const both = ea != null && eb != null, one = ea != null ? a : eb != null ? b : null;
     tile(tiles, 'Epoch gap', both ? sgn(ea - eb) : 'Not yet', both ? `${fmt(ea)} vs ${fmt(eb)}` : one ? `Epoch has only scored ${App.short(one)}: ${fmt(ea != null ? ea : eb)}` : 'Epoch has scored neither model');
     const pair = D.pair.keys.includes(a) && D.pair.keys.includes(b) ? D.pair.P[D.pair.keys.indexOf(a)][D.pair.keys.indexOf(b)] : null;
-    tile(tiles, `${App.short(a)} ahead`, pair != null ? (pair * 100).toFixed(0) + '%' : '—', pair != null ? `of ${D.nboot} resamples` : `only for the top ${D.pair.keys.length} models`);
+    tile(tiles, `${App.short(a)} ahead`, pair != null ? (pair * 100).toFixed(0) + '%' : '—', pair != null ? `of ${D.nboot} resamples` : `only for the top ${D.pair.keys.length - App.LIMITED.size} models`);
     provNote(body, [a, b]);
 
     if (LB[a] && LB[b]) {

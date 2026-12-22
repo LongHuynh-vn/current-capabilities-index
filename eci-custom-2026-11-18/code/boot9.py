@@ -31,7 +31,7 @@ if mode == 'loo':
 
 if mode == 'repl':
     drop = lambda rows, bs: [r for r in rows if r[1] not in bs]
-    show = [a, b, R.F, R.A2]
+    show = [a, b, R.A2, R.N]
     variants = [('O official replication', R.O), ('O -SpireClimb', drop(R.O, {'SpireClimb'})),
                 ('O -MirrorCode', drop(R.O, {'MirrorCode'})), ('O -CritPt v2', drop(R.O, {'CritPt v2'})),
                 ('O -MazeBench', drop(R.O, {'MazeBench'})), ('O -EBR-bench', drop(R.O, {'EBR-bench'})),

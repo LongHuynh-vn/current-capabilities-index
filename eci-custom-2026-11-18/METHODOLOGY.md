@@ -106,6 +106,8 @@ So a scenario number says: "Epoch's official score, shifted by how much our benc
 
 **Decision (2026-12-22):** a major model released since the last snapshot enters as *provisional* before Epoch scores it, if it has at least 8 benchmark scores in S4. Its rows on Epoch's benchmarks come only from Epoch's own published runs or from the public boards Epoch reads. Scores that exist only in a vendor's launch table are used only when that table matches the numbers we already have for the other models: RoboDojo Sim and BenchCAD 2.1 do, Terminal-Bench 4.1 does not (Opus 5.5 is 69.2 there and 65.8 on tbench.ai). Once Epoch publishes a model, Epoch's rows replace the provisional ones.
 
+**Decision (2026-12-22), public models only:** the headline ranking, the rank probabilities and the gap views count public models. A model that Epoch lists as "Limited access" (GPT-Ada) stays in the fit, because its scores still help place the benchmarks: leaving it out moves the other top models by 0.07 or less. It gets no public rank (`rank_S4_public` is empty in `leaderboard_all_models.csv`; `rank_S4` still counts every model), and the site hides it unless "Public only" is turned off.
+
 ## 6. Score transforms
 
 | Input | Transform used as `y` |
@@ -133,7 +135,7 @@ I_b(172) = a_b^2 * p * (1 - p),   p = sigmoid(a_b * (172 - D_b)),   a_b in per-E
 
 Saturated benchmarks carry about 0.02–1.9 at ECI 172, whereas ARC-AGI-3 carries about 18–19. This is why dropping them barely changes the ranking.
 
-**Leave-one-benchmark-out** (`boot9.py loo`; `boot8.py loo` for 2026-12-17, `boot5.py loo` for 2026-11-18): refit without each benchmark that either of the two compared models has, and record how their gap changes. On 2026-12-22 the pair is GPT-Ada − GPT-6.3 Astra, the top two models Epoch itself scores; SpireClimb moves the gap most (+2.01 on Epoch's set, +2.29 on S4). On 2026-12-17 (GPT-6.3 Astra − Fable 5.2) this is run on Epoch's set and on S4; SpireClimb moves the gap most in both (−1.88 and −0.83). On 2026-11-18 (GPT-6.2 Astra − Fable 5.2, Epoch's set) SpireClimb moved it by −2.63.
+**Leave-one-benchmark-out** (`boot9.py loo`; `boot8.py loo` for 2026-12-17, `boot5.py loo` for 2026-11-18): refit without each benchmark that either of the two compared models has, and record how their gap changes. On 2026-12-22 the pair is GPT-6.3 Astra − Fable 5.2, the top two public models Epoch itself scores; SpireClimb moves the gap most (−3.47 on Epoch's set, −1.59 on S4). On 2026-12-17 (GPT-6.3 Astra − Fable 5.2) this is run on Epoch's set and on S4; SpireClimb moves the gap most in both (−1.88 and −0.83). On 2026-11-18 (GPT-6.2 Astra − Fable 5.2, Epoch's set) SpireClimb moved it by −2.63.
 
 **Correlation with official ECI** (Vals components, models with ECI > 150): HLAB 0.00, Tax 0.20, Legal Research 0.38, Finance Agent 0.58, EMB 0.68, Vibe Code 0.63, Code Migration 0.86, TB 4.0 0.86, Vals Index 0.83, RSI 0.81.
 

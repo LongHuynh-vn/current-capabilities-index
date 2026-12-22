@@ -807,7 +807,7 @@
     const row = (a, b) => { const tr = h('tr', null, tb); h('td', { text: a }, tr); h('td', { text: b }, tr); };
     row('Organization', p.org);
     if (k !== 'official') row(metricOf(k).short, fmt(val(p, k)));
-    if (k === 'S4' && x.rank) row('Rank', `#${x.rank} of ${D.leaderboard.length}`);
+    if (k === 'S4' && App.rankOf(p.m)) row('Rank', `#${App.rankOf(p.m)} of ${App.scopeText().replace('all ', '')}`);
     row('Epoch ECI', p.official != null ? fmt(p.official) : p.prov ? 'not yet' : 'not scored');
     if (p.prov) row('Provisional', T[p.m] && T[p.m].n ? `on ${T[p.m].n} benchmarks` : 'yes');
     if (x.lo != null) row('Epoch 90% CI', `${fmt(x.lo, 1)} – ${fmt(x.hi, 1)}`);

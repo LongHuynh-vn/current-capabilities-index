@@ -104,23 +104,26 @@ for i, k in enumerate(R.KEYS):
         boot4=[round(v, 3) for v in col4], boot5=[round(v, 3) for v in col5]))
 
 
-# rank probabilities per resample (within tracked set)
-def rank_probs(A):
+# rank probabilities per resample (within tracked set), among public models (the default view) and among all of them
+def rank_probs(A, skip=()):
     n = len(A)
     P = {k: [0] * len(bk) for k in bk}
+    cols = [j for j, k in enumerate(bk) if k not in skip]
     for row in A:
-        order = sorted(range(len(bk)), key=lambda j: -(row[j] if row[j] == row[j] else -1e9))
+        order = sorted(cols, key=lambda j: -(row[j] if row[j] == row[j] else -1e9))
         for r, j in enumerate(order):
             P[bk[j]][r] += 1 / n
     return P
 
 
-rp4 = rank_probs(b4)
+rp4, rp4_all = rank_probs(b4, R.LIMITED), rank_probs(b4)
 for t in tracked:
+    t['lim'] = t['m'] in R.LIMITED
     t['rank4'] = [round(v, 4) for v in rp4[t['m']][:8]]
+    t['rank4all'] = [round(v, 4) for v in rp4_all[t['m']][:8]]
 
-# pairwise P(row > col)
-top = R.KEYS[:7]
+# pairwise P(row > col): enough models for a top 7 with or without the limited-access ones
+top = R.KEYS[:7 + len(R.LIMITED)]
 idx = {k: bk.index(k) for k in top}
 pair = [[round(sum(1 for row in b4 if row[idx[a]] > row[idx[b]]) / len(b4), 3) if a != b else None for b in top] for a in top]
 
@@ -174,7 +177,8 @@ lb = []
 for r in csv.DictReader(open(os.path.join(RES, 'final', 'leaderboard_all_models.csv'))):
     f = lambda c: float(r[c]) if r[c] else None
     mm = meta.get(r['model'], {})
-    lb.append(dict(rank=int(r['rank_S4']), m=r['model'], org=org_of(r['model']), date=mm.get('date'), prov=r['model'] in R.PROV,
+    lb.append(dict(rank=int(r['rank_S4']), prank=int(r['rank_S4_public']) if r['rank_S4_public'] else None,
+                   lim=r['model'] in R.LIMITED, m=r['model'], org=org_of(r['model']), date=mm.get('date'), prov=r['model'] in R.PROV,
                    access=mm.get('access', 'Other'), detail=mm.get('detail', 'Unknown'), country=mm.get('country', 'Unknown'),
                    official=f('epoch_official_eci_' + SNAP), S2=f('S2'), S4=f('S4_headline'),
                    S5=f('S5_drop_saturated'), S6=f('S6_drop_near_saturated'), noSpire=f('S4_minus_SpireClimb')))
@@ -182,7 +186,7 @@ for r in csv.DictReader(open(os.path.join(RES, 'final', 'leaderboard_all_models.
 # ---------- models new since the previous snapshot ----------
 prev_models = {r['Model'] for r in csv.DictReader(open(os.path.join(EP_PREV, 'eci_scores.csv'))) if r['eci']}
 LBM = {r['m']: r for r in lb}
-fresh = [dict(m=m, org=org_of(m), date=meta[m]['date'], official=LBM[m]['official'], S4=LBM[m]['S4'], rank=LBM[m]['rank'],
+fresh = [dict(m=m, org=org_of(m), date=meta[m]['date'], official=LBM[m]['official'], S4=LBM[m]['S4'], rank=LBM[m]['rank'], prank=LBM[m]['prank'],
               n=cnt[m], prov=m in R.PROV) for m in meta if m not in prev_models and m in LBM]
 fresh.sort(key=lambda d: d['rank'])
 

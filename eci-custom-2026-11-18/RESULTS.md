@@ -8,51 +8,52 @@ Code: `run9.py` (headline), `boot9.py` (bootstrap, leave-one-out, Epoch-set vari
 
 ## 1. Headline: S4
 
-63 benchmarks, 3,273 scores, 292 models. "Epoch" is the official ECI on 2026-12-22. Models marked * are provisional: Epoch has not scored them, so S4 is the raw fit plus the bias (METHODOLOGY.md, section 4).
+63 benchmarks, 3,273 scores, 292 models. "Epoch" is the official ECI on 2026-12-22. Models marked * are provisional: Epoch has not scored them, so S4 is the raw fit plus the bias (METHODOLOGY.md, section 4). Ranks and rank probabilities count public models only; GPT-Ada is invitation-only and therefore unranked.
 
 | # | Model | Epoch official | **S4** | Bootstrap median [5–95%] | P(holds this rank) | Benchmarks (Epoch set / S4) |
 |---|---|---|---|---|---|---|
-| 1 | GPT-Ada | 177.39 | **174.63** | 174.90 [171.81, 179.28] | 0.96 | 11 / 11 |
-| 2 | Claude Opus 5.6* | — | **173.61** | 173.68 [170.57, 177.83] | 0.96 | 8 / 13 |
-| 3 | GPT-6.3 Astra | 174.75 | **171.49** | 171.79 [168.82, 175.14] | 0.84 | 15 / 24 |
-| 4 | Claude Fable 5.2 | 172.11 | **170.41** | 170.71 [168.04, 173.59] | 0.84 | 24 / 34 |
-| 5 | Claude Sonnet 5.6* | — | **169.28** | 169.48 [166.90, 172.48] | 0.76 | 8 / 13 |
-| 6 | GPT-6.2 Astra | 171.07 | 169.02 | 169.27 [166.67, 172.31] | 0.79 | 20 / 28 |
-| 7 | Gemini 4 Neon | 170.90 | 168.46 | 168.73 [166.27, 171.73] | 0.56 | 22 / 30 |
-| 8 | Gemini 4 Carbon | 169.62 | 168.24 | 168.51 [166.19, 171.11] | 0.63 | 21 / 29 |
-| 9 | GPT-6.2 Sol | 169.37 | 168.15 | 168.32 [165.97, 170.92] | | 19 / 28 |
-| 10 | GPT-6 Astra | 169.43 | 167.73 | 168.03 [165.78, 170.37] | | 28 / 35 |
-| 11 | Claude Opus 5.5 | 168.29 | 167.01 | 167.30 [165.03, 169.72] | | 25 / 33 |
-| 12 | GPT-6.1 Sol | 168.02 | 166.99 | 167.24 [164.95, 169.57] | | 23 / 29 |
-| 13 | Gemini Helium* | — | 166.21 | 166.47 [164.27, 168.85] | | 2 / 8 |
+| 1 | Claude Opus 5.6* | — | **173.61** | 173.68 [170.57, 177.83] | 1.00 | 8 / 13 |
+| 2 | GPT-6.3 Astra | 174.75 | **171.49** | 171.79 [168.82, 175.14] | 0.84 | 15 / 24 |
+| 3 | Claude Fable 5.2 | 172.11 | **170.41** | 170.71 [168.04, 173.59] | 0.84 | 24 / 34 |
+| 4 | Claude Sonnet 5.6* | — | **169.28** | 169.48 [166.90, 172.48] | 0.76 | 8 / 13 |
+| 5 | GPT-6.2 Astra | 171.07 | 169.02 | 169.27 [166.67, 172.31] | 0.79 | 20 / 28 |
+| 6 | Gemini 4 Neon | 170.90 | 168.46 | 168.73 [166.27, 171.73] | 0.56 | 22 / 30 |
+| 7 | Gemini 4 Carbon | 169.62 | 168.24 | 168.51 [166.19, 171.11] | 0.63 | 21 / 29 |
+| 8 | GPT-6.2 Sol | 169.37 | 168.15 | 168.32 [165.97, 170.92] | | 19 / 28 |
+| 9 | GPT-6 Astra | 169.43 | 167.73 | 168.03 [165.78, 170.37] | | 28 / 35 |
+| 10 | Claude Opus 5.5 | 168.29 | 167.01 | 167.30 [165.03, 169.72] | | 25 / 33 |
+| 11 | GPT-6.1 Sol | 168.02 | 166.99 | 167.24 [164.95, 169.57] | | 23 / 29 |
+| 12 | Gemini Helium* | — | 166.21 | 166.47 [164.27, 168.85] | | 2 / 8 |
+| – | GPT-Ada (not public) | 177.39 | 174.63 | 174.90 [171.81, 179.28] | | 11 / 11 |
 
 **How solid is this?**
+- Counting GPT-Ada, it would be #1 in 96% of resamples and Opus 5.6 #2.
 - GPT-Ada has no score on any added benchmark, so its S4 value moves only because the scale around it moves.
 - The bootstrap drops benchmarks a model already has. It does not price in scores that are still missing, so the provisional intervals are too narrow. SpireClimb, the most informative benchmark at the frontier, is missing for all three provisional models.
 - On Epoch's own set, the rows available today would give Opus 5.6 about 175.9, Sonnet 5.6 about 169.4 and Gemini Helium about 166.1 (`O_est` in `res9.json`). Helium's estimate rests on two benchmarks.
 
-**New models since 2026-12-17:** GPT-Ada 1, Claude Opus 5.6* 2, Claude Sonnet 5.6* 5, Gemini Helium* 13, Mistral 5 Flash Preview 27, Mistral 5 Nano Preview 40, Muse Glimmer 1.5 56, Muse Glimmer 1.5 INT4 67, and 12 older models that Epoch added to its data.
+**New models since 2026-12-17** (rank among 291 public models): Claude Opus 5.6* 1, Claude Sonnet 5.6* 4, Gemini Helium* 12, Mistral 5 Flash Preview 26, Mistral 5 Nano Preview 39, Muse Glimmer 1.5 55, Muse Glimmer 1.5 INT4 66, and 12 older models that Epoch added to its data. GPT-Ada is new too, but unranked.
 
 ## 2. Sensitivity
 
-| Scenario | #bench | GPT-Ada | Opus 5.6* | GPT-6.3 Astra | Fable 5.2 | Sonnet 5.6* | Helium* | Ada − Astra |
+| Scenario | #bench | Opus 5.6* | GPT-6.3 Astra | Fable 5.2 | Sonnet 5.6* | Helium* | GPT-Ada (not public) | Astra − Fable |
 |---|---|---|---|---|---|---|---|---|
-| O (Epoch's set, = official) | 59 | 177.39 | — | 174.75 | 172.11 | — | — | 2.64 |
-| S2 (swaps only) | 55 | 174.39 | 173.23 | 171.34 | 170.33 | 168.91 | 165.74 | 3.05 |
-| **S4** | 63 | 174.63 | 173.61 | 171.49 | 170.41 | 169.28 | 166.21 | **3.14** |
-| S5 (− 7 saturated) | 56 | 172.30 | 171.43 | 169.36 | 168.37 | 167.33 | 164.45 | 2.94 |
-| S6 (− 5 near-saturated) | 51 | 172.77 | 172.28 | 170.44 | 169.52 | 168.90 | 166.25 | 2.33 |
-| S4 − SpireClimb | 62 | 176.16 | 173.45 | 170.72 | 171.24 | 169.25 | 166.17 | 5.44 |
+| O (Epoch's set, = official) | 59 | — | 174.75 | 172.11 | — | — | 177.39 | 2.64 |
+| S2 (swaps only) | 55 | 173.23 | 171.34 | 170.33 | 168.91 | 165.74 | 174.39 | 1.01 |
+| **S4** | 63 | 173.61 | 171.49 | 170.41 | 169.28 | 166.21 | 174.63 | **1.08** |
+| S5 (− 7 saturated) | 56 | 171.43 | 169.36 | 168.37 | 167.33 | 164.45 | 172.30 | 0.99 |
+| S6 (− 5 near-saturated) | 51 | 172.28 | 170.44 | 169.52 | 168.90 | 166.25 | 172.77 | 0.92 |
+| S4 − SpireClimb | 62 | 173.45 | 170.72 | 171.24 | 169.25 | 166.17 | 176.16 | −0.52 |
 
-GPT-Ada is #1 and Opus 5.6 #2 in every scenario. GPT-6.3 Astra and Fable 5.2 swap places without SpireClimb.
+Opus 5.6 is the top public model in every scenario. GPT-6.3 Astra and Fable 5.2 swap places without SpireClimb.
 
-## 3. What drives the GPT-Ada − GPT-6.3 Astra gap
+## 3. What drives the GPT-6.3 Astra − Fable 5.2 gap
 
-The gap views compare the top two models that Epoch itself scores.
+The gap views compare the top two public models that Epoch itself scores.
 
-- **Leave-one-benchmark-out on Epoch's set** (raw gap +2.70): SpireClimb **+2.01**; every other benchmark moves the gap by 0.23 or less.
-- **The same check on S4** (raw gap +3.20): SpireClimb +2.29; every other benchmark moves it by 0.32 or less.
-- SpireClimb (GPT-Ada 77.0%, GPT-6.3 Astra 66.2%) holds the gap down. No single benchmark flips the order.
+- **Leave-one-benchmark-out on Epoch's set** (raw gap +3.91): SpireClimb **−3.47**; every other benchmark moves the gap by 0.46 or less.
+- **The same check on S4** (raw gap +2.34): SpireClimb −1.59; every other benchmark moves it by 0.31 or less.
+- SpireClimb (GPT-6.3 Astra 66.2%, Fable 5.2 17.0%) explains most of Astra's lead. In raw fits no single benchmark flips the order; after the adjustment to Epoch's scale, dropping SpireClimb puts Fable 5.2 ahead by 0.52.
 
 ## 4. Information per benchmark at ECI ≈ 172 (S4 fit, ×1000)
 

@@ -67,8 +67,11 @@ rows.sort(key=lambda r: -(r[3] if r[3] != '' else -1e9))
 with open(os.path.join(FIN, 'leaderboard_all_models.csv'), 'w', newline='') as f:
     w = csv.writer(f)
     w.writerow(['rank_S4', 'model', 'epoch_official_eci_' + ACC, 'S2', 'S4_headline', 'S5_drop_saturated', 'S6_drop_near_saturated',
-                'S4_minus_SpireClimb'])
-    for i, r in enumerate(rows, 1): w.writerow([i] + r)
+                'S4_minus_SpireClimb', 'rank_S4_public'])
+    pub = 0   # headline rank: public models only (R.LIMITED stay in the table with an empty public rank)
+    for i, r in enumerate(rows, 1):
+        pub += r[0] not in R.LIMITED
+        w.writerow([i] + r + ['' if r[0] in R.LIMITED else pub])
 
 # bootstrap summaries from the archived runs (results/original/boot9_*.json)
 for scen in ['S4', 'S5']:
@@ -76,11 +79,13 @@ for scen in ['S4', 'S5']:
     for fjs in sorted(glob.glob(os.path.join(ROOT, 'results', 'original', f'boot9_{scen}_*.json'))):
         d = json.load(open(fjs)); keys = d['keys']; As += d['A']
     Arr = np.array(As, dtype=float)
-    B = np.nan_to_num(Arr, nan=-1e9); Rk = (-B).argsort(1).argsort(1) + 1
+    B = np.nan_to_num(Arr, nan=-1e9)
+    B[:, [j for j, k in enumerate(keys) if k in R.LIMITED]] = -2e9   # ranks are counted among public models
+    Rk = (-B).argsort(1).argsort(1) + 1
     with open(os.path.join(FIN, f'bootstrap_{scen}_summary.csv'), 'w', newline='') as f:
         w = csv.writer(f); w.writerow(['model', 'n_resamples', 'median', 'p05', 'p95', 'P_rank1', 'P_rank2', 'P_rank3', 'P_rank4'])
         for j, k in enumerate(keys):
             a = Arr[:, j]; a = a[~np.isnan(a)]
-            pr = [round(float(np.mean(Rk[:, j] == r)), 3) for r in (1, 2, 3, 4)]
+            pr = [''] * 4 if k in R.LIMITED else [round(float(np.mean(Rk[:, j] == r)), 3) for r in (1, 2, 3, 4)]
             w.writerow([k, len(a), round(float(np.median(a)), 2), round(float(np.percentile(a, 5)), 2), round(float(np.percentile(a, 95)), 2)] + pr)
 print('exported', len(TABLES) + 1, 'external tables;', len(rows), 'models in leaderboard')

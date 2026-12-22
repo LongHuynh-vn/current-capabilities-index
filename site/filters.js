@@ -36,6 +36,7 @@
   // ------------------------------------------------------------ URL state
   function readUrl() {
     const p = new URLSearchParams(location.search);
+    F.limited = p.get('limited') === '1'; // in the URL only when the "Public only" switch is off
     F.q = (p.get('q') || '').toLowerCase();
     F.orgs = p.get('labs') ? new Set(p.get('labs').split('~').filter((o) => orgCount[o])) : null;
     if (F.orgs && !F.orgs.size && p.get('labs') !== 'none') F.orgs = null;
@@ -49,7 +50,8 @@
   function writeUrl() {
     // keep parameters owned by other parts of the page (the timeline's start with "t")
     const p = new URLSearchParams(location.search);
-    ['q', 'labs', 'weights', 'from', 'to', 'min', 'bench'].forEach((k) => p.delete(k));
+    ['limited', 'q', 'labs', 'weights', 'from', 'to', 'min', 'bench'].forEach((k) => p.delete(k));
+    if (F.limited) p.set('limited', '1');
     if (F.q) p.set('q', F.q);
     if (F.orgs) p.set('labs', F.orgs.size ? [...F.orgs].join('~') : 'none');
     if (F.access !== 'all') p.set('weights', F.access);
@@ -62,7 +64,7 @@
   }
   // Section links add history entries, and each entry keeps the query it had. Going back can therefore bring an older
   // query into the address bar: read it again so the page never disagrees with its own URL.
-  const stateKey = () => JSON.stringify([F.q, F.orgs && [...F.orgs].sort(), F.access, F.from, F.to, F.minEci, F.bench]);
+  const stateKey = () => JSON.stringify([F.limited, F.q, F.orgs && [...F.orgs].sort(), F.access, F.from, F.to, F.minEci, F.bench]);
   window.addEventListener('popstate', () => {
     const was = stateKey();
     readUrl();
@@ -71,7 +73,7 @@
     syncUi();
     App.renderAll();
   });
-  const activeCount = () => [F.q, F.orgs, F.access !== 'all', F.from || F.to, F.minEci != null, F.bench !== 'all'].filter(Boolean).length;
+  const activeCount = () => [F.limited, F.q, F.orgs, F.access !== 'all', F.from || F.to, F.minEci != null, F.bench !== 'all'].filter(Boolean).length;
 
   // ------------------------------------------------------------ apply
   let raf = 0;
@@ -198,6 +200,11 @@
   }
   function noteText() {
     const out = [];
+    // a search that finds a hidden model says so, instead of just coming up short
+    if (F.q && !F.limited) {
+      const hid = passing({ limited: true }).filter((r) => App.LIMITED.has(r.m)).map((r) => r.m);
+      if (hid.length) out.push(`${listNames(hid)} ${hid.length > 1 ? 'match' : 'matches'} but ${hid.length > 1 ? 'are' : 'is'} hidden, because access is by invitation only. Turn off "Public only" to include ${hid.length > 1 ? 'them' : 'it'}.`);
+    }
     if (F.access !== 'all') {
       // Epoch lists the access of some older models as unknown, so they match neither Closed nor Open weights
       const gone = passing({ access: 'all' }).filter((r) => !App.weightsOf(r));
@@ -251,6 +258,8 @@
     db.title = db.textContent;
     db.classList.toggle('active', !!(F.from || F.to));
     segmented($('f-access'), [{ k: 'all', l: 'All' }, { k: 'closed', l: 'Closed' }, { k: 'open', l: 'Open weights' }], F.access, (k) => { F.access = k; apply(); });
+    $('f-public').checked = !F.limited;
+    $('f-public').parentElement.classList.toggle('active', F.limited);
     $('f-bench').value = F.bench;
     $('f-bench').classList.toggle('active', F.bench !== 'all');
     $('f-eci').value = F.minEci == null ? ECI_MIN : F.minEci;
@@ -259,7 +268,7 @@
     const cnt = $('f-count');
     cnt.replaceChildren();
     h('strong', { text: String(n) }, cnt);
-    cnt.appendChild(document.createTextNode(` / ${App.D.leaderboard.length}`));
+    cnt.appendChild(document.createTextNode(` / ${App.D.leaderboard.filter((x) => App.inScope(x.m)).length}`));
     h('span', { class: 'word', text: ' models' }, cnt);
     const note = $('f-note'), msg = noteText();
     if (note.textContent !== msg) note.textContent = msg;
@@ -284,11 +293,12 @@
     const r = $('f-eci');
     r.addEventListener('input', showMin);
     r.addEventListener('change', () => { F.minEci = +r.value <= ECI_MIN ? null : +r.value; apply(); });
+    $('f-public').addEventListener('change', (e) => { F.limited = !e.target.checked; apply(); });
     $('f-bench').addEventListener('change', (e) => { F.bench = e.target.value; apply(); });
     $('f-reset').addEventListener('click', () => {
       clearTimeout(qt); // a search still waiting to run would bring its text back
       $('f-q').value = '';
-      Object.assign(F, { q: '', orgs: null, access: 'all', from: null, to: null, minEci: null, bench: 'all' });
+      Object.assign(F, { limited: false, q: '', orgs: null, access: 'all', from: null, to: null, minEci: null, bench: 'all' });
       apply();
       // Reset hides itself, so move focus to a control that is still there
       ($('f-toggle').offsetParent ? $('f-toggle') : $('f-q')).focus();
