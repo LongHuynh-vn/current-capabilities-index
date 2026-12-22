@@ -205,12 +205,20 @@ select, input[type="search"] {
 .key-line { width: 14px; height: 2px; border-radius: 2px; display: inline-block; }
 .key-band { width: 16px; height: 7px; border-radius: 4px; display: inline-block; }
 .key-rect { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.key-none { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--grid); }
+/* leaderboard: the lab colors sit at the end of the legend row */
+.lg-orgs { margin-left: auto; flex-wrap: wrap; }
+.legend .lg-orgs { gap: 2px 12px; }
+/* the dagger after a provisional model's name, in charts, tables and legends */
+.prov-mark { fill: var(--text-secondary); color: var(--text-secondary); font-weight: 400; }
+td .prov-mark { margin-left: 2px; cursor: help; }
 
 /* ---------- svg text ---------- */
 .ax text, .lbl { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .lbl-2 { fill: var(--text-secondary); font-size: 12.5px; }
 .lbl-1 { fill: var(--text-primary); font-size: 12.5px; }
 .lbl-num { fill: var(--text-primary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lbl-rank { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .lbl-strong { font-weight: 620; }
 .lbl-halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3.5px; stroke-linejoin: round; }
 .gridline { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
@@ -229,15 +237,15 @@ select, input[type="search"] {
 
 /* ---------- tooltip ---------- */
 #tip {
-  position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity 0.08s;
+  position: fixed; z-index: 70; pointer-events: none; opacity: 0; transition: opacity 0.08s; /* above the profile drawer (61) */
   background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
-  border-radius: 10px; padding: 9px 11px; font-size: 12.5px; min-width: 150px; max-width: 300px;
+  border-radius: 10px; padding: 9px 11px; font-size: 12.5px; min-width: 150px; max-width: min(340px, calc(100vw - 16px));
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14);
 }
 #tip.on { opacity: 1; }
 #tip .t-title { color: var(--text-secondary); font-size: 12px; margin-bottom: 5px; }
 #tip .t-row { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
-#tip .t-row .v { font-weight: 640; font-variant-numeric: tabular-nums; }
+#tip .t-row .v { font-weight: 640; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #tip .t-row .l { color: var(--text-secondary); }
 #tip .key-line { flex: none; }
 
@@ -252,8 +260,16 @@ th.sortable:focus-visible { color: var(--text-primary); }
 th.sortable:hover { color: var(--text-primary); }
 tbody tr:hover td { background: var(--surface-2); }
 td.dim { color: var(--muted); }
+td.empty, tbody tr:hover td.empty { white-space: normal; background: none; }
+.cell-2 { margin-left: 8px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .pos { color: var(--good); }
 .tbl-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--muted); font-size: 13px; }
+
+/* ---------- coverage grid ---------- */
+/* the grid scrolls sideways; the model names stay */
+.cov-wrap { display: flex; width: max-content; }
+.cov-names { position: sticky; left: -1px; z-index: 1; margin-left: -1px; padding-left: 1px; background: var(--surface-1); }
+.cov-none { fill: var(--surface-2); opacity: 0.7; }
 
 /* ---------- explorer ---------- */
 .explorer { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 20px; }
@@ -268,7 +284,7 @@ td.dim { color: var(--muted); }
 .prose p, .prose li { color: var(--text-secondary); }
 .prose h3 { margin-top: 26px; color: var(--text-primary); }
 .callout {
-  border-left: 3px solid var(--org-anthropic); background: var(--surface-2); padding: 12px 16px;
+  border-left: 3px solid var(--muted); background: var(--surface-2); padding: 12px 16px; /* neutral: orange means Anthropic here */
   border-radius: 0 8px 8px 0; color: var(--text-secondary); margin: 14px 0;
 }
 footer { border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; padding: 24px; text-align: center; }
@@ -581,6 +597,22 @@ tbody tr.clickable:hover td { background: var(--surface-2); }
 #bx-select { max-width: 100%; }
 /* seven columns: tighter cells keep the gap column inside the card at desktop width */
 #scen-table th, #scen-table td { padding-left: 8px; padding-right: 8px; }
+/* half-width card, five columns */
+#moved-table th, #moved-table td { padding-left: 6px; padding-right: 6px; }
+@media (max-width: 1100px) {
+  /* scores drop under the names, so the gap column still fits */
+  #scen-table .cell-2 { display: block; margin-left: 15px; }
+  #all-table th, #all-table td { padding-left: 8px; padding-right: 8px; }
+}
+@media (max-width: 860px) {
+  /* leaderboard legend: the lab colors get their own row, left-aligned like the rest */
+  .lg-orgs { margin-left: 0; flex-basis: 100%; }
+  /* wide tables scroll sideways: the model (or scenario) column stays, so every number keeps its row name */
+  /* -1px: at fractional pixel ratios a sliver of the scrolling cells would show at the edge. The inset line stands in for the
+     collapsed row border, which scrolls away. */
+  .table-wrap .col-key { position: sticky; left: -1px; z-index: 1; background: var(--surface-1); border-bottom-color: transparent; box-shadow: inset 0 -1px 0 var(--grid); }
+  .table-wrap tbody tr:hover .col-key { background: var(--surface-2); }
+}
 
 /* ---------- print ---------- */
 /* last in the file, so it wins over the rules above; the dark tokens are screen-only (see the top) */
