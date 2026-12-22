@@ -49,6 +49,8 @@
     return a[lo] + (a[hi] - a[lo]) * (i - lo);
   }
   const short = (m) => m.replace(/^Claude /, '').replace(/^Gemini 4 /, 'Gemini ');
+  // The two FrontierMath names differ only near the end, so cutting them off makes them look the same. For tight labels.
+  const shortBench = (b) => b.replace(/^FrontierMath-Tiers-1-3-(v\d+)-Private$/, 'FrontierMath T1–3 $1').replace(/^FrontierMath-Tier-4-(v\d+)-Private$/, 'FrontierMath T4 $1');
   const width = (el) => Math.max(280, el.clientWidth);
   const isNarrow = () => window.innerWidth < 640;
   const isCompact = () => window.innerWidth <= 860; // same breakpoint as the CSS: touch-sized rows and controls
@@ -84,6 +86,18 @@
   D.leaderboard.forEach((e) => { if (!ORG[e.m]) ORG[e.m] = e.org; });
   const colorOf = (m) => orgColor(ORG[m] || 'Other');
 
+  // ---------------------------------------------------------------- provisional models
+  // In the CCI but not scored by Epoch yet. Every chart and table marks them with the same dagger after the name.
+  const PROV = new Set(D.leaderboard.filter((r) => r.prov).map((r) => r.m));
+  const PROV_NOTE = 'Provisional: no Epoch score yet';
+  const provRows = (m) => (PROV.has(m) ? [{ v: '† Provisional', l: 'no Epoch score yet' }] : []);
+  // append the mark to an SVG <text> or HTML element that already holds the model's name
+  function provMark(node, m) {
+    if (!PROV.has(m)) return;
+    if (node.namespaceURI === NS) s('tspan', { class: 'prov-mark', dx: 2, text: '†' }, node);
+    else h('span', { class: 'prov-mark', title: PROV_NOTE, text: '†' }, node);
+  }
+
   // ---------------------------------------------------------------- shared app state + global filter
   const App = window.ECIApp = { D, charts: [] };
   const META = {};
@@ -107,7 +121,7 @@
   }
   const benchPasses = (b) => App.filter.bench === 'all' || b.group === App.filter.bench;
   App.passes = passes; App.benchPasses = benchPasses;
-  const openProfile = (m, cmp) => { if (App.openProfile) App.openProfile(m, cmp); };
+  const openProfile = (m, cmp) => { hideTip(); if (App.openProfile) App.openProfile(m, cmp); };
   function emptyIn(el, msg) { el.replaceChildren(); const d = document.createElement('div'); d.className = 'empty'; d.textContent = msg || 'No models match the current filters.'; el.appendChild(d); }
 
   function isDark() {
@@ -134,11 +148,12 @@
   function inkOn(bg) {
     const c = hex2rgb(bg).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     const L = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-    return L > 0.36 ? '#0b0b0b' : '#ffffff';
+    return L > 0.179 ? '#0b0b0b' : '#ffffff';   // whichever of the two has more contrast (they tie at 0.179)
   }
 
   // ---------------------------------------------------------------- tooltip
   const tip = $('tip');
+  let tipFocus = null;   // re-places the tooltip of the keyboard-focused mark; null when a pointer opened it
   function showTip(ev, title, rows) {
     tip.replaceChildren();
     if (title) h('div', { class: 't-title', text: title }, tip);
@@ -155,22 +170,39 @@
     const pad = 14, w = tip.offsetWidth, hh = tip.offsetHeight;
     let x = ev.clientX + pad, y = ev.clientY + pad;
     if (x + w > window.innerWidth - 8) x = ev.clientX - w - pad;
-    if (y + hh > window.innerHeight - 8) y = ev.clientY - hh - pad;
+    if (y + hh > window.innerHeight - 8) y = (ev.top != null ? ev.top : ev.clientY) - hh - pad;
     tip.style.left = Math.max(8, x) + 'px';
     tip.style.top = Math.max(8, y) + 'px';
   }
-  function hideTip() { tip.classList.remove('on'); }
-  window.addEventListener('scroll', hideTip, { passive: true });
-  function bindTip(node, fn, focusable) {
-    node.addEventListener('pointermove', (ev) => { const t = fn(ev); if (t) showTip(ev, t.title, t.rows); else hideTip(); });
-    node.addEventListener('pointerleave', hideTip);
-    if (focusable) {
-      node.setAttribute('tabindex', '0');
-      node.addEventListener('focus', () => {
-        const r = node.getBoundingClientRect(), t = fn(null);
-        if (t) showTip({ clientX: r.left + 40, clientY: r.bottom }, t.title, t.rows);
-      });
-      node.addEventListener('blur', hideTip);
+  function hideTip() { tip.classList.remove('on'); tipFocus = null; }
+  // Tabbing to a row below the fold scrolls the page: the tooltip of a focused mark follows it, any other one closes.
+  // Capture, so scrolling inside the coverage grid or the drawer counts too.
+  window.addEventListener('scroll', () => { if (tipFocus) tipFocus(); else hideTip(); }, { passive: true, capture: true });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') hideTip(); }, true);
+  // fn(ev) returns { title, rows } or null. focusable: also a tab stop, with the tooltip on keyboard focus.
+  // touch: a tap opens the tooltip and it stays until the next tap or scroll. Off for charts that handle taps themselves.
+  function bindTip(node, fn, focusable, touch = !!focusable) {
+    const show = (ev) => { const t = fn(ev); if (t) showTip(ev, t.title, t.rows); else hideTip(); };
+    const byTouch = (ev) => touch && ev.pointerType === 'touch';
+    node.addEventListener('pointermove', (ev) => { if (!byTouch(ev)) { tipFocus = null; show(ev); } });
+    node.addEventListener('pointerleave', (ev) => { if (!byTouch(ev)) hideTip(); });
+    if (touch) node.addEventListener('pointerup', (ev) => { if (byTouch(ev)) show(ev); });
+    if (!focusable) return;
+    node.setAttribute('tabindex', '0');
+    const place = () => {
+      const r = node.getBoundingClientRect(), t = fn(null);
+      if (!t || r.bottom < 0 || r.top > window.innerHeight) { tip.classList.remove('on'); return; }
+      showTip({ clientX: r.left + 40, clientY: r.bottom, top: r.top }, t.title, t.rows);
+    };
+    node.addEventListener('focus', () => { if (node.matches(':focus-visible')) { tipFocus = place; place(); } });
+    node.addEventListener('blur', hideTip);
+    // role="img" hides everything inside an svg from screen readers, so a chart with tab stops becomes a group
+    if (node.ownerSVGElement) node.ownerSVGElement.setAttribute('role', 'group');
+    if (!node.getAttribute('aria-label')) {
+      const t = fn(null);
+      if (t) node.setAttribute('aria-label', `${t.title}: ${t.rows.map((r) => [r.v, r.l].filter(Boolean).join(' ')).join(', ')}`);
+      if (t && !node.getAttribute('role')) node.setAttribute('role', 'img');
     }
   }
 
@@ -200,11 +232,19 @@
     el.replaceChildren();
     items.forEach((i) => {
       const it = h('span', { class: 'item' }, el);
-      const k = h('span', { class: i.cls || 'key-dot' }, it);
+      const k = h('span', { class: i.cls || 'key-dot', text: i.glyph || '' }, it);
       if (i.c) k.style.background = i.c;
       if (i.border) k.style.borderColor = i.border;
       h('span', { text: i.l }, it);
     });
+  }
+  const PROV_KEY = { l: PROV_NOTE, cls: 'prov-mark', glyph: '†' };
+  // legend for a chart whose card has no legend element of its own: created once, right above the chart
+  function legendAbove(chart, items) {
+    let el = chart.previousElementSibling;
+    if (!el || !el.classList.contains('legend')) { el = h('div', { class: 'legend' }); chart.before(el); }
+    el.style.display = items.length ? '' : 'none';
+    legend(el, items);
   }
   // Enter or Space activates a focusable row. preventDefault matters: opening the drawer moves focus to its Close
   // button, and without it the same key press would go on to "click" that button and close the drawer again.
@@ -221,6 +261,8 @@
     });
     if (at >= 0 && el.children[at]) el.children[at].focus();
   }
+  // Column options: l label, f cell text, num right-aligned, cls extra class, sw swatch color, m model name (adds the
+  // provisional mark), v2 quieter second value, key: stays in view when a phone scrolls the table sideways.
   function makeTable(el, cols, rows, opts) {
     const t = h('table');
     const tr = h('tr', null, h('thead', null, t));
@@ -228,7 +270,7 @@
     const hadFocus = opts && opts.sort ? [...el.querySelectorAll('th')].indexOf(document.activeElement) : -1;
     el.replaceChildren(t);
     cols.forEach((c, i) => {
-      const th = h('th', { text: c.l, class: (c.num ? 'num ' : '') + (opts && opts.sort ? 'sortable' : '') }, tr);
+      const th = h('th', { text: c.l, scope: 'col', class: (c.num ? 'num ' : '') + (c.key ? 'col-key ' : '') + (opts && opts.sort ? 'sortable' : '') }, tr);
       if (opts && opts.sort) {
         th.tabIndex = 0;
         th.setAttribute('aria-sort', opts.sortCol === i ? (opts.sortDir > 0 ? 'ascending' : 'descending') : 'none');
@@ -239,18 +281,22 @@
       if (opts && opts.sortCol === i) th.textContent = c.l + (opts.sortDir > 0 ? ' ↑' : ' ↓');
     });
     const tb = h('tbody', null, t);
+    if (!rows.length) h('td', { colspan: cols.length, class: 'empty', text: (opts && opts.empty) || 'No models match the current filters.' }, h('tr', null, tb));
     rows.forEach((r) => {
       const row = h('tr', null, tb);
       if (opts && opts.rowClick) { row.className = 'clickable'; row.tabIndex = 0; row.addEventListener('click', () => opts.rowClick(r)); onActivate(row, () => opts.rowClick(r)); }
       cols.forEach((c) => {
         const v = c.f(r);
-        const td = h('td', { class: (c.num ? 'num' : '') + (c.cls ? ' ' + c.cls(r) : '') }, row);
+        const td = h('td', { class: (c.num ? 'num' : '') + (c.key ? ' col-key' : '') + (c.cls ? ' ' + c.cls(r) : '') }, row);
         if (c.sw) { const sw = h('span', { class: 'swatch' }, td); sw.style.background = c.sw(r); }
         td.appendChild(document.createTextNode(v == null ? '—' : v));
+        if (c.m) provMark(td, c.m(r));
+        if (c.v2) h('span', { class: 'cell-2', text: c.v2(r) }, td);
       });
     });
     return t;
   }
+  const MODEL_COL = { l: 'Model', key: true, f: (r) => r.m, m: (r) => r.m, sw: (r) => colorOf(r.m) };
 
   const TABLES = {};
   document.querySelectorAll('.table-toggle[data-for]').forEach((btn) => {
@@ -266,8 +312,13 @@
 
   // ---------------------------------------------------------------- derived data
   const T = {}; D.tracked.forEach((t) => { T[t.m] = t; });
-  // round to the published precision so gaps match the archive's tables (e.g. 172.57 − 171.27 = 1.30)
-  D.tracked.forEach((t) => ['S2', 'S4', 'S5', 'S6', 'noSpire'].forEach((k) => { if (t[k] != null) t[k] = Math.round(t[k] * 100) / 100; }));
+  // Show the published two-decimal scores everywhere, so charts, tables and gaps agree with the archive's CSV. The tracked
+  // rows carry a third decimal, and rounding those again can land 0.01 off (171.345 is published as 171.34).
+  const LBROW = {}; D.leaderboard.forEach((r) => { LBROW[r.m] = r; });
+  D.tracked.forEach((t) => {
+    ['S2', 'S4', 'S5', 'S6', 'noSpire'].forEach((k) => { if (t[k] != null) t[k] = LBROW[t.m] && LBROW[t.m][k] != null ? LBROW[t.m][k] : +t[k].toFixed(2); });
+    if (t.prevS4 != null) t.prevS4 = +t.prevS4.toFixed(2);
+  });
   D.tracked.forEach((t) => {
     t.b4 = t.boot4.length ? { med: quantile(t.boot4, 0.5), lo: quantile(t.boot4, 0.05), hi: quantile(t.boot4, 0.95) } : null;
     t.b5 = t.boot5.length ? { med: quantile(t.boot5, 0.5), lo: quantile(t.boot5, 0.05), hi: quantile(t.boot5, 0.95) } : null;
@@ -304,26 +355,37 @@
     { k: 'S2', l: 'S2', long: 'S2: version swaps only' },
     { k: 'noSpire', l: 'S4 − SpireClimb', long: 'S4 without SpireClimb' },
   ];
-  let lbScen = 'S4', lbState = null;
+  // A model's place among all models in the CCI, per scenario: the same numbers as the All models table and the
+  // profiles, so a filter never renumbers the rows it leaves.
+  const RANK = {};
+  SCEN.forEach(({ k }) => {
+    RANK[k] = {};
+    D.leaderboard.filter((r) => r[k] != null).sort((a, b) => b[k] - a[k] || a.rank - b.rank).forEach((r, i) => { RANK[k][r.m] = k === 'S4' ? r.rank : i + 1; });
+  });
+  const lbRows = () => D.tracked.filter((t) => passes(t.m)).sort((a, b) => RANK[lbScen][a.m] - RANK[lbScen][b.m]);
+  const NO_TRACKED = `None of the ${D.tracked.length} tracked models match the current filters.`;
+  let lbScen = 'S4', lbState = null, lbOrderT = 0;
   function renderLeaderboard(animate) {
     const sc = SCEN.find((x) => x.k === lbScen);
     segmented($('lb-scen'), SCEN, lbScen, (k) => { lbScen = k; renderLeaderboard(true); refreshTable('lb'); });
-    $('lb-sub').textContent = sc.long + ` · ${D.nbench[lbScen]} benchmarks`;
+    $('lb-sub').textContent = `${sc.long} · ${D.nbench[lbScen]} benchmarks · # is the rank among all ${D.leaderboard.length} models`;
     const hasBoot = lbScen === 'S4' || lbScen === 'S5';
     const legItems = [
-      { l: 'CCI score (colored by lab)', c: 'linear-gradient(90deg, var(--org-openai) 0 33%, var(--org-anthropic) 33% 66%, var(--org-google) 66%)' },
+      { l: 'CCI score, by lab', c: 'linear-gradient(90deg, var(--org-openai) 0 33%, var(--org-anthropic) 33% 66%, var(--org-google) 66%)' },
       { l: 'Epoch official', cls: 'key-ring' },
     ];
     if (hasBoot) legItems.push({ l: 'Bootstrap 5–95% range', cls: 'key-band', c: 'color-mix(in srgb, var(--text-secondary) 28%, transparent)' });
+    const rows = lbRows();
+    if (rows.some((t) => PROV.has(t.m))) legItems.push(PROV_KEY);
     legend($('lb-legend'), legItems);
     const lg = $('lb-legend');
-    const orgBox = h('span', { class: 'item', style: 'margin-left:auto;gap:12px' }, lg);
-    ORGS.slice(0, 3).forEach((o) => { const it = h('span', { class: 'item' }, orgBox); const k = h('span', { class: 'key-dot' }, it); k.style.background = `var(${o.v})`; h('span', { text: o.label }, it); });
+    const orgBox = h('span', { class: 'item lg-orgs' }, lg);
+    ORGS.forEach((o) => { const it = h('span', { class: 'item' }, orgBox); const k = h('span', { class: 'key-dot' }, it); k.style.background = `var(${o.v})`; h('span', { text: o.label }, it); });
 
     const el = $('lb-chart'), W = width(el), nar = isNarrow() || W < 520;   // also narrow when the card is, e.g. mid-resize
-    const L = nar ? 112 : 186, R = nar ? 50 : 150, top = 26, rh = isCompact() ? 32 : 30;
-    const rows = D.tracked.filter((t) => passes(t.m)).sort((a, b) => b[lbScen] - a[lbScen]);
-    if (!rows.length) { lbState = null; emptyIn(el); return; }
+    const L = nar ? 120 : 186, R = nar ? 48 : 150, top = 26, rh = isCompact() ? 32 : 30;
+    const rankX = nar ? 15 : 32;   // ranks right-align here, names start 7px further on
+    if (!rows.length) { lbState = null; emptyIn(el, NO_TRACKED); return; }
     const Hh = top + rows.length * rh + 26;
     const key = [W, isDark(), rows.map((r) => r.m).sort().join(',')].join('|');
     // fixed domain across scenarios so toggling compares positions
@@ -340,19 +402,24 @@
     // Build once per (width, theme, row set); scenario switches only move marks so rows and dots glide.
     if (!animate || !lbState || lbState.key !== key) {
       const svg = svgIn(el, W, Hh, 'Dot chart of capability scores by model');
-      xAxis(svg, x, top - 4, top + rows.length * rh, niceTicks(lo, hi, nar ? 3 : 8), null, true);
-      s('text', { x: 0, y: 12, class: 'lbl', text: 'Model' }, svg);
+      const ticks = niceTicks(lo, hi, nar ? 3 : 8);
+      const ax = xAxis(svg, x, top - 4, top + rows.length * rh, ticks, null, true);
+      // the chart is taller than most screens: repeat the scale above the first row
+      if (rows.length > 8) ticks.forEach((t) => s('text', { x: x(t), y: 12, 'text-anchor': 'middle', text: t }, ax));
+      s('text', { x: rankX, y: 12, class: 'lbl', 'text-anchor': 'end', text: '#' }, svg);
+      s('text', { x: rankX + 7, y: 12, class: 'lbl', text: 'Model' }, svg);
       s('text', { x: vx, y: 12, class: 'lbl', 'text-anchor': 'end', text: 'Score' }, svg);
       if (!nar) s('text', { x: W, y: 12, class: 'lbl', 'text-anchor': 'end', text: 'vs Epoch' }, svg);
       const nodes = {};
       rows.forEach((t) => {
         const cy = rh / 2, c = colorOf(t.m);
-        const g = s('g', { class: 'row lb-row clickable', role: 'button', 'aria-label': `${t.m}: open profile` }, svg);
+        const g = s('g', { class: 'row lb-row clickable', role: 'button', 'aria-label': t.m }, svg);
         s('rect', { x: 0, y: 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
-        s('circle', { cx: 5, cy, r: 4, style: `fill:${c}` }, g);
+        if (!nar) s('circle', { cx: 5, cy, r: 4, style: `fill:${c}` }, g);   // phones: the colored score dot is enough
         const n = {
           g,
-          label: s('text', { x: 16, y: cy + 4, class: 'lbl-1' }, g),
+          rank: s('text', { x: rankX, y: cy + 4, class: 'lbl-rank', 'text-anchor': 'end' }, g),
+          label: s('text', { x: rankX + 7, y: cy + 4, class: 'lbl-1', text: nar ? short(t.m) : t.m }, g),
           band: s('rect', { y: cy - 4, height: 8, rx: 4, style: `fill:${c};opacity:0.22` }, g),
           link: s('line', { y1: cy, y2: cy, style: 'stroke:var(--muted);stroke-width:1' }, g),
           off: t.official != null ? s('circle', { cx: x(t.official), cy, r: 4.5, style: 'fill:var(--surface-1);stroke:var(--muted);stroke-width:2' }, g) : null,
@@ -361,13 +428,14 @@
           delta: nar ? null : s('text', { x: W, y: cy + 4, class: 'lbl', 'text-anchor': 'end' }, g),
         };
         nodes[t.m] = n;
+        provMark(n.label, t.m);
         bindTip(g, () => {
           const v = t[lbScen], b = lbScen === 'S4' ? t.b4 : lbScen === 'S5' ? t.b5 : null;
           return {
             title: t.m,
             rows: [
-              { v: fmt(v), l: SCEN.find((q) => q.k === lbScen).l, c },
-              { v: t.official != null ? `${fmt(t.official)} [${fmt(t.lo, 1)}–${fmt(t.hi, 1)}]` : 'not yet, CCI is provisional', l: 'Epoch official [CI]' },
+              { v: fmt(v), l: `${SCEN.find((q) => q.k === lbScen).l} · #${RANK[lbScen][t.m]}`, c },
+              ...(t.official != null ? [{ v: `${fmt(t.official)} [${fmt(t.lo, 1)}–${fmt(t.hi, 1)}]`, l: 'Epoch official [CI]' }] : provRows(t.m)),
               ...(b ? [{ v: `${fmt(b.med)} [${fmt(b.lo, 1)}–${fmt(b.hi, 1)}]`, l: 'bootstrap median [5–95%]' }] : []),
               ...(lbScen === 'S4' ? [{ v: pct(t.rank4[0], 1), l: 'resamples at #1' }] : []),
               { v: String(t.n), l: 'benchmarks in S4 · click for profile' },
@@ -382,22 +450,35 @@
     rows.forEach((t, i) => {
       const n = lbState.nodes[t.m], v = t[lbScen];
       const b = lbScen === 'S4' ? t.b4 : lbScen === 'S5' ? t.b5 : null;
+      const rank = RANK[lbScen][t.m], strong = rank <= 4 ? ' lbl-strong' : '';   // the same four as "Top 4 by scenario"
       n.g.style.transform = `translate(0px, ${top + i * rh}px)`;
-      n.label.textContent = `${i + 1}  ${nar ? short(t.m) : t.m}`;
-      n.label.setAttribute('class', 'lbl-1' + (i < 4 ? ' lbl-strong' : ''));
+      n.g.setAttribute('aria-label', `#${rank} ${t.m}, ${fmt(v)}${PROV.has(t.m) ? ', provisional' : ''}: open profile`);
+      n.rank.textContent = rank;
+      n.label.setAttribute('class', 'lbl-1' + strong);
       n.dot.style.transform = `translate(${x(v)}px, ${rh / 2}px)`;
       if (b) { n.band.setAttribute('x', x(b.lo)); n.band.setAttribute('width', x(b.hi) - x(b.lo)); n.band.style.display = ''; } else n.band.style.display = 'none';
       if (t.official != null) { n.link.setAttribute('x1', x(t.official)); n.link.setAttribute('x2', x(v)); } else n.link.style.display = 'none';
       n.val.textContent = fmt(v);
-      n.val.setAttribute('class', 'lbl-num' + (i < 4 ? ' lbl-strong' : ''));
-      if (n.delta) n.delta.textContent = t.official != null ? sgn(v - t.official) : 'provisional';
+      n.val.setAttribute('class', 'lbl-num' + strong);
+      if (n.delta) n.delta.textContent = t.official != null ? sgn(v - t.official) : '—';
     });
+    // Once the rows have glided to their places, put them in that order in the document too, so Tab moves down the screen.
+    clearTimeout(lbOrderT);
+    if (animate) {
+      const st = lbState;
+      lbOrderT = setTimeout(() => {
+        if (st !== lbState) return;
+        const at = document.activeElement;
+        rows.forEach((t) => { const g = st.nodes[t.m].g; g.parentNode.appendChild(g); });
+        if (at && at !== document.activeElement) at.focus();
+      }, 560);
+    }
   }
   TABLES.lb = (box) => {
-    const rows = D.tracked.filter((t) => passes(t.m)).sort((a, b) => b[lbScen] - a[lbScen]);
+    const rows = lbRows();
     makeTable(box, [
-      { l: '#', num: true, f: (r) => String(rows.indexOf(r) + 1) },
-      { l: 'Model', f: (r) => r.m, sw: (r) => colorOf(r.m) },
+      { l: '#', num: true, f: (r) => String(RANK[lbScen][r.m]) },
+      MODEL_COL,
       { l: 'Epoch official', num: true, f: (r) => fmt(r.official) },
       { l: 'S2', num: true, f: (r) => fmt(r.S2) },
       { l: 'S4', num: true, f: (r) => fmt(r.S4) },
@@ -406,7 +487,7 @@
       { l: 'S4 − Spire', num: true, f: (r) => fmt(r.noSpire) },
       { l: 'S4 boot 5–95%', num: true, f: (r) => r.b4 ? `${fmt(r.b4.lo, 1)}–${fmt(r.b4.hi, 1)}` : '—' },
       { l: 'Benchmarks', num: true, f: (r) => String(r.n) },
-    ], rows);
+    ], rows, { empty: NO_TRACKED });
   };
 
   // ---------------------------------------------------------------- ridgeline
@@ -419,15 +500,18 @@
   function renderRidge() {
     const el = $('ridge-chart'), W = width(el), nar = isNarrow();
     const models = byS4.filter((t) => passes(t.m)).slice(0, 7);
-    if (!models.length) { emptyIn(el); return; }
-    const L = nar ? 104 : 160, rh = 50, top = 14, amp = 62;
+    legendAbove(el, models.some((t) => PROV.has(t.m)) ? [PROV_KEY] : []);
+    if (!models.length) { emptyIn(el, NO_TRACKED); return; }
+    // medians get a column of their own on the right: next to the peaks they collide with the curve of the row below
+    const L = nar ? 108 : 160, R = nar ? 10 : 62, rh = 50, top = nar ? 14 : 24, amp = 62;
     const Hh = top + models.length * rh + 30;
     const svg = svgIn(el, W, Hh, 'Ridgeline of bootstrap score distributions');
     let lo = Infinity, hi = -Infinity;
     models.forEach((t) => { lo = Math.min(lo, ...t.boot4); hi = Math.max(hi, ...t.boot4); });
     lo = Math.floor(lo - 0.5); hi = Math.ceil(hi + 0.5);
-    const x = lin(lo, hi, L, W - 10);
+    const x = lin(lo, hi, L, W - R);
     xAxis(svg, x, top, top + models.length * rh, niceTicks(lo, hi, nar ? 4 : 9), null, true);
+    if (!nar) s('text', { x: W, y: 12, class: 'lbl', 'text-anchor': 'end', text: 'Median' }, svg);
     const grid = []; for (let i = 0; i <= 220; i++) grid.push(lo + (hi - lo) * i / 220);
     const dens = models.map((t) => kde(t.boot4, grid));
     const dmax = Math.max(...dens.map((d) => Math.max(...d)));
@@ -442,16 +526,18 @@
       let line = '';
       grid.forEach((gv, j) => { line += (j ? 'L' : 'M') + x(gv).toFixed(1) + ',' + yy(dens[i][j]).toFixed(1); });
       s('path', { d: line, style: `fill:none;stroke:${c};stroke-width:2;stroke-linejoin:round` }, g);
-      s('line', { x1: L, x2: W - 10, y1: base, y2: base, class: 'baseline' }, g);
+      s('line', { x1: L, x2: W - R, y1: base, y2: base, class: 'baseline' }, g);
       const med = t.b4.med, jm = Math.round((med - lo) / (hi - lo) * 220);
       s('line', { x1: x(med), x2: x(med), y1: base, y2: yy(dens[i][jm]), style: `stroke:${c};stroke-width:2` }, g);
-      s('text', { x: 0, y: base - 4, class: 'lbl-1' + (i < 2 ? ' lbl-strong' : ''), text: nar ? short(t.m) : t.m }, g);
-      if (!nar) s('text', { x: x(med) + 6, y: yy(dens[i][jm]) + 2, class: 'lbl-num', text: fmt(med) }, g);
+      const strong = RANK.S4[t.m] <= 2 ? ' lbl-strong' : '';
+      provMark(s('text', { x: 0, y: base - 4, class: 'lbl-1' + strong, text: nar ? short(t.m) : t.m }, g), t.m);
+      if (!nar) s('text', { x: W, y: base - 4, class: 'lbl-num' + strong, 'text-anchor': 'end', text: fmt(med) }, g);
       bindTip(g, () => ({
         title: t.m,
         rows: [
           { v: fmt(med), l: 'median', c },
-          { v: `${fmt(t.b4.lo)} – ${fmt(t.b4.hi)}`, l: '5–95% range' },
+          ...provRows(t.m),
+          { v: `${fmt(t.b4.lo, 1)}–${fmt(t.b4.hi, 1)}`, l: '5–95% range' },
           { v: pct(t.rank4[0], 1), l: 'resamples at #1' },
           { v: pct(t.rank4[1], 1), l: 'resamples at #2' },
         ],
@@ -464,32 +550,43 @@
     });
   }
   TABLES.ridge = (box) => makeTable(box, [
-    { l: 'Model', f: (r) => r.m, sw: (r) => colorOf(r.m) },
+    MODEL_COL,
     { l: 'Median', num: true, f: (r) => fmt(r.b4.med) },
-    { l: '5%', num: true, f: (r) => fmt(r.b4.lo) },
-    { l: '95%', num: true, f: (r) => fmt(r.b4.hi) },
+    { l: '5%', num: true, f: (r) => fmt(r.b4.lo, 1) },
+    { l: '95%', num: true, f: (r) => fmt(r.b4.hi, 1) },
     { l: 'P(#1)', num: true, f: (r) => pct(r.rank4[0], 1) },
     { l: 'P(#2)', num: true, f: (r) => pct(r.rank4[1], 1) },
     { l: 'P(#3)', num: true, f: (r) => pct(r.rank4[2], 1) },
     { l: 'P(#4)', num: true, f: (r) => pct(r.rank4[3], 1) },
-  ], byS4.filter((t) => t.b4 && passes(t.m)));
+  ], byS4.filter((t) => t.b4 && passes(t.m)), { empty: NO_TRACKED });
 
   // ---------------------------------------------------------------- heatmaps
+  // rowsL are model names; colsL are model names or plain labels
   function heat(el, rowsL, colsL, val, colorFn, label, tipFn, opts) {
     const W = width(el), nar = isNarrow();
     // rotated column labels lean right, so leave room for the last one
-    const L = nar ? 92 : 118, top = opts.rotate ? (nar ? 70 : 84) : 26, gap = 2, R = opts.rotate ? (nar ? 44 : 56) : 0;
+    const L = nar ? 98 : 118, top = opts.rotate ? (nar ? 74 : 84) : 26, gap = 2, R = opts.rotate ? (nar ? 48 : 58) : 0;
     const cw = (W - L - R) / colsL.length, ch = nar ? 30 : 34;
     const Hh = top + rowsL.length * ch + 4;
     const svg = svgIn(el, W, Hh, label);
     colsL.forEach((c, j) => {
       const cx = L + j * cw + cw / 2;
-      if (opts.rotate) s('text', { x: cx - 2, y: top - 8, class: 'lbl-2', style: 'font-size:12px', 'text-anchor': 'start', transform: `rotate(-50 ${cx - 2} ${top - 8})`, text: c }, svg);
+      if (opts.rotate) provMark(s('text', { x: cx - 2, y: top - 8, class: 'lbl-2', style: 'font-size:12px', 'text-anchor': 'start', transform: `rotate(-50 ${cx - 2} ${top - 8})`, text: short(c) }, svg), c);
       else s('text', { x: cx, y: top - 9, class: 'lbl-2', 'text-anchor': 'middle', text: c }, svg);
     });
     rowsL.forEach((r, i) => {
       const y = top + i * ch;
-      s('text', { x: 0, y: y + ch / 2 + 4, class: 'lbl-1', text: r }, svg);
+      // the row's name is its tab stop: the tooltip reads out the whole row, Enter opens the profile
+      const g = s('g', { class: 'row clickable' }, svg);
+      s('rect', { x: -4, y: y + 3, width: L - 2, height: ch - 6, rx: 6, class: 'row-hl' }, g);
+      provMark(s('text', { x: 0, y: y + ch / 2 + 4, class: 'lbl-1', text: short(r) }, g), r);
+      bindTip(g, () => ({
+        title: opts.rowTitle(r),
+        rows: [...colsL.map((c, j) => ({ v: val(i, j), l: c })).filter((q) => q.v != null && (opts.rotate || q.v > 0)).map((q) => ({ v: pct(q.v, 1), l: opts.colText(q.l) })), ...provRows(r)],
+      }), true);
+      g.setAttribute('role', 'button');
+      g.addEventListener('click', () => openProfile(r));
+      onActivate(g, () => openProfile(r));
       colsL.forEach((c, j) => {
         const v = val(i, j), xx = L + j * cw;
         const g = s('g', null, svg);
@@ -504,37 +601,41 @@
         if (lbl && cw < 44) lbl = lbl.replace('%', '');
         if (lbl && cw > 22) s('text', { x: xx + cw / 2, y: y + ch / 2 + 4, 'text-anchor': 'middle', style: `fill:${fill ? inkOn(fill) : 'var(--muted)'};font-size:${cw < 44 ? 10.5 : 12}px;font-variant-numeric:tabular-nums`, text: lbl }, g);
         g.classList.add('hoverable');
-        bindTip(g, () => tipFn(i, j, v));
+        bindTip(g, () => tipFn(i, j, v), false, true);
       });
     });
   }
+  const TOP_N = D.pair.keys.length;
+  // whole percents, but never "0%" or "100%" for something that did happen at least once the other way
+  const share = (v) => (v > 0 && v < 0.01 ? '<1%' : v < 1 && v > 0.99 ? '>99%' : pct(v));
   function renderRank() {
-    const models = byS4.slice(0, 7).filter((t) => passes(t.m));
-    if (!models.length) { emptyIn($('rank-chart')); return; }
-    heat($('rank-chart'), models.map((t) => short(t.m)), models.map((_, j) => '#' + (j + 1)),
+    const models = byS4.slice(0, TOP_N).filter((t) => passes(t.m));
+    if (!models.length) { emptyIn($('rank-chart'), `None of the top ${TOP_N} models match the current filters.`); return; }
+    // the ranks are fixed: a filter hides models, it does not move the ones that stay
+    heat($('rank-chart'), models.map((t) => t.m), byS4.slice(0, TOP_N).map((_, j) => '#' + (j + 1)),
       (i, j) => models[i].rank4[j],
       (v) => v < 0.0005 ? null : seq(0.12 + 0.88 * v),
       'Heatmap of rank probabilities',
-      (i, j, v) => ({ title: models[i].m, rows: [{ v: pct(v, 1), l: `of resamples at rank ${j + 1}` }] }),
-      { label: (v) => v < 0.0005 ? '' : v < 0.01 ? '<1%' : pct(v) });
+      (i, j, v) => ({ title: models[i].m, rows: [{ v: pct(v, 1), l: `of resamples at rank ${j + 1}` }, ...provRows(models[i].m)] }),
+      { label: (v) => v < 0.0005 ? '' : share(v), rowTitle: (m) => `${m}, share of resamples at each rank`, colText: (c) => c });
   }
   function renderPair() {
     const keys = D.pair.keys.filter(passes).sort((a, b) => T[b].S4 - T[a].S4);
-    if (keys.length < 2) { emptyIn($('pair-chart'), 'Needs at least two of the top 7 models in the current filter.'); return; }
+    if (keys.length < 2) { emptyIn($('pair-chart'), `Needs at least two of the top ${TOP_N} models in the current filter.`); return; }
     const idx = (k) => D.pair.keys.indexOf(k);
-    heat($('pair-chart'), keys.map(short), keys.map(short),
+    heat($('pair-chart'), keys, keys,
       (i, j) => i === j ? null : D.pair.P[idx(keys[i])][idx(keys[j])],
       (v) => div((v - 0.5) * 2),
       'Heatmap of head-to-head probabilities',
       (i, j, v) => ({ title: `${keys[i]} vs ${keys[j]}`, rows: [{ v: pct(v, 1), l: `of resamples ${short(keys[i])} scores higher` }] }),
-      { label: (v) => pct(v), rotate: true });
+      { label: share, rotate: true, rowTitle: (m) => `${m}, share of resamples ahead`, colText: (c) => `vs ${short(c)}` });
   }
 
   // ---------------------------------------------------------------- diverging bar list
   function divBars(el, items, opts) {
     const W = width(el), nar = isNarrow();
     // phones: the label column grows with the longest label, up to half the chart
-    const longest = Math.max(...items.filter((i) => !i.header).map((i) => i.l.length));
+    const longest = Math.max(...items.filter((i) => !i.header).map((i) => (i.s || i.l).length));
     const L = nar ? Math.round(Math.min(Math.max(120, longest * 6.2 + 18), W * 0.5)) : (opts.L || 250), rh = 26, bh = 14, top = 8;
     let y = top;
     const layout = items.map((it) => { const o = { it, y }; y += it.header ? 30 : rh; return o; });
@@ -545,17 +646,23 @@
     const mx = Math.max(0, ...vals), mn = Math.min(0, ...vals), pad = (mx - mn) * 0.12 + 0.2;
     const lo = opts.lo != null ? opts.lo : mn - pad, hi = opts.hi != null ? opts.hi : mx + pad;
     const x = lin(lo, hi, L + 8, W - 44);
-    const nTicks = Math.max(2, Math.min(nar ? 4 : 8, Math.floor((W - L - 52) / 64)));   // ~64px per tick label
-    xAxis(svg, x, top, y, niceTicks(lo, hi, nTicks), (t) => sgn(t, Number.isInteger(t) ? 0 : 1).replace('+0', '0'), true);
+    // the finest scale whose labels still have room; all labels get a decimal as soon as one needs it
+    let ticks, dec = 0;
+    for (let n = 8; n >= 2; n--) {
+      ticks = niceTicks(lo, hi, n);
+      dec = ticks.every(Number.isInteger) ? 0 : 1;
+      if (ticks.length < 2 || x(ticks[1]) - x(ticks[0]) >= (dec ? 40 : 28)) break;
+    }
+    xAxis(svg, x, top, y, ticks, (t) => (t === 0 ? '0' : sgn(t, dec)), true);
     s('line', { x1: x(0), x2: x(0), y1: top, y2: y, class: 'baseline', style: 'stroke-width:1.5' }, svg);
     layout.forEach(({ it, y }) => {
       if (it.header) {
-        s('text', { x: 0, y: y + 20, class: 'lbl-2 lbl-strong', text: it.header }, svg);
+        s('text', { x: 0, y: y + 20, class: 'lbl-2 lbl-strong lbl-halo', text: it.header }, svg);   // on phones it crosses the zero line
         return;
       }
       const g = s('g', { class: 'row' }, svg);
       s('rect', { x: 0, y: y + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
-      const lab = s('text', { x: 10, y: y + rh / 2 + 4, class: (it.strong ? 'lbl-1 lbl-strong' : 'lbl-2'), text: it.l }, g);
+      const lab = s('text', { x: 10, y: y + rh / 2 + 4, class: (it.strong ? 'lbl-1 lbl-strong' : 'lbl-2'), text: nar && it.s ? it.s : it.l }, g);
       const c = opts.color(it.v);
       s('path', { d: hbar(x(0), x(it.v), y + (rh - bh) / 2, bh), style: `fill:${c}`, class: 'lift' }, g);
       const tx = it.v >= 0 ? x(it.v) + 6 : x(it.v) - 6;
@@ -576,11 +683,11 @@
     const vs = `${SA} vs ${SB}`;
     out.push({ header: "Epoch's benchmark set" });
     out.push({ l: 'Epoch official ECI', v: T[LA].official - T[LB].official, extra: [{ v: `${fmt(T[LA].official)} vs ${fmt(T[LB].official)}`, l: vs }] });
-    [['O official replication', 'Our replication of Epoch\'s set'], ['O -SpireClimb', '… without SpireClimb'], ['O -EBR-bench', '… without EBR-bench'],
+    [['O official replication', 'Our replication of Epoch\'s set', 'Our replication'], ['O -SpireClimb', '… without SpireClimb'], ['O -EBR-bench', '… without EBR-bench'],
       ['O -Chess Puzzles', '… without Chess Puzzles'], ['O -MirrorCode', '… without MirrorCode'], ['O -CritPt v2', '… without CritPt v2'],
-      ['O -MazeBench', '… without MazeBench'], ['O -saturated', '… without saturated benchmarks'],
-      ['O +ARC (ARC Prize rows)', `… with ${SA}'s ARC Prize rows`]].forEach(([k, l]) => {
-      if (RP[k]) out.push({ l, v: RP[k].a - RP[k].b, extra: [{ v: `${fmt(RP[k].a)} vs ${fmt(RP[k].b)}`, l: 'raw fit, ' + vs }] });
+      ['O -MazeBench', '… without MazeBench'], ['O -saturated', '… without saturated benchmarks', '… without saturated'],
+      ['O +ARC (ARC Prize rows)', `… with ${SA}'s ARC Prize rows`, '… with ARC Prize rows']].forEach(([k, l, sl]) => {
+      if (RP[k]) out.push({ l, s: sl, v: RP[k].a - RP[k].b, extra: [{ v: `${fmt(RP[k].a)} vs ${fmt(RP[k].b)}`, l: 'raw fit, ' + vs }] });
     });
     out.push({ header: 'CCI scenarios (adjusted relative to Epoch)' });
     SCEN.slice().sort((a, b) => ['S2', 'S4', 'S5', 'S6', 'noSpire'].indexOf(a.k) - ['S2', 'S4', 'S5', 'S6', 'noSpire'].indexOf(b.k)).forEach((sc) => {
@@ -600,15 +707,15 @@
   ], gapItems().filter((i) => !i.header));
 
   function renderScenTable() {
-    const sc = [['S2', 'S2 · version swaps only'], ['S4', 'S4 · headline'], ['S5', 'S5 · − saturated'], ['S6', 'S6 · − near-saturated'], ['noSpire', 'S4 − SpireClimb']];
+    const sc = [['S2', 'S2 (version swaps only)'], ['S4', 'S4 (headline)'], ['S5', 'S5 (− saturated)'], ['S6', 'S6 (− near-saturated)'], ['noSpire', 'S4 without SpireClimb']];
     const rows = sc.map(([k, l]) => {
       const top = D.tracked.filter((t) => t[k] != null).sort((a, b) => b[k] - a[k]).slice(0, 4);
       return { k, l, top };
     });
     makeTable($('scen-table'), [
-      { l: 'Scenario', f: (r) => r.l },
+      { l: 'Scenario', key: true, f: (r) => r.l },
       { l: 'Benchmarks', num: true, f: (r) => String(D.nbench[r.k]) },
-      ...[0, 1, 2, 3].map((i) => ({ l: '#' + (i + 1), f: (r) => `${short(r.top[i].m)}  ${fmt(r.top[i][r.k])}`, sw: (r) => colorOf(r.top[i].m) })),
+      ...[0, 1, 2, 3].map((i) => ({ l: '#' + (i + 1), f: (r) => short(r.top[i].m), m: (r) => r.top[i].m, v2: (r) => fmt(r.top[i][r.k]), sw: (r) => colorOf(r.top[i].m) })),
       { l: GAPL, num: true, f: (r) => sgn(T[LA][r.k] - T[LB][r.k]) },
     ], rows);
   }
@@ -621,7 +728,7 @@
     segmented($('loo-set'), LOO_SETS, looSet, (k) => { looSet = k; renderLoo(); refreshTable('loo'); });
     $('loo-sub').textContent = `Change in the ${GAPL} gap (${sgn(D.looBase[looSet])} in a raw fit) when one benchmark is removed from ${looSet === 'O' ? "Epoch's set" : 'S4'}.`;
     legend($('loo-legend'), [{ l: `Removal favors ${SB}`, cls: 'key-rect', c: CB }, { l: `Removal favors ${SA}`, cls: 'key-rect', c: CA }]);
-    const items = looRows().map((r) => ({ l: r.b, v: r.d, strong: Math.abs(r.d) > 0.75 }));
+    const items = looRows().map((r) => ({ l: r.b, s: shortBench(r.b), v: r.d, strong: Math.abs(r.d) > 0.75 }));
     divBars($('loo-chart'), items, { L: 200, label: 'Leave-one-benchmark-out gap changes', unit: `change in ${GAPL} gap`, color: (v) => v <= 0 ? CB : CA });
     const sp = D.loo.find((r) => r.b === 'SpireClimb'), sb = BENCH['SpireClimb'];
     const score = (m) => { const o = sb && sb.obs.find(([mm]) => mm === m); return o ? (o[1] * 100).toFixed(1) + '%' : null; };
@@ -648,8 +755,9 @@
       const y = top + i * rh;
       const g = s('g', { class: 'row' }, svg);
       s('rect', { x: 0, y: y + 1, width: W, height: rh - 2, rx: 6, class: 'row-hl' }, g);
-      const t = s('text', { x: 0, y: y + rh / 2 + 4, class: r.strong ? 'lbl-1 lbl-strong' : 'lbl-2', text: r.l }, g);
+      const t = s('text', { x: 0, y: y + rh / 2 + 4, class: r.strong ? 'lbl-1 lbl-strong' : 'lbl-2', text: nar && r.s ? r.s : r.l }, g);
       fitText(t, L - 8);
+      if (r.model) provMark(t, r.model);
       if (r.tag && !nar) {   // tags stay in the tooltip and table on phones, and wherever they would reach the bar
         const tag = s('tspan', { class: 'lbl', dx: 6, text: r.tag }, t);
         if (t.getComputedTextLength() > L - 8) tag.remove();
@@ -657,18 +765,18 @@
       s('path', { d: hbar(x(0), x(Math.max(r.v, 0)), y + (rh - bh) / 2, bh), style: `fill:${r.c};${r.dim ? 'opacity:0.45' : ''}`, class: 'lift' }, g);
       s('text', { x: x(Math.max(r.v, 0)) + 6, y: y + rh / 2 + 4, class: 'lbl-num', text: opts.val(r.v) }, g);
       bindTip(g, () => opts.tip(r), true);
-      if (opts.click) { g.style.cursor = 'pointer'; g.addEventListener('click', () => opts.click(r)); onActivate(g, () => opts.click(r)); }
+      if (opts.click) { g.setAttribute('role', 'button'); g.style.cursor = 'pointer'; g.addEventListener('click', () => opts.click(r)); onActivate(g, () => opts.click(r)); }
     });
   }
   function renderSpire() {
     const b = BENCH['SpireClimb'];
     $('spire-sub').textContent = `Slay the Spire 1 and 2 at max difficulty, played through a computer-use harness. ${b.n} models scored.`;
     const obs = b.obs.filter(([m]) => passes(m));
-    if (!obs.length) { emptyIn($('spire-chart')); return; }
-    hBars($('spire-chart'), obs.map(([m, y]) => ({ l: m, v: y, c: colorOf(m), strong: m === LA || m === LB, model: m })), {
+    if (!obs.length) { emptyIn($('spire-chart'), 'No model with a SpireClimb score matches the current filters.'); return; }
+    hBars($('spire-chart'), obs.map(([m, y]) => ({ l: m, s: short(m), v: y, c: colorOf(m), strong: m === LA || m === LB, model: m })), {
       click: (r) => openProfile(r.model),
       label: 'SpireClimb scores by model', max: Math.max(0.5, b.best * 1.1), tick: (t) => Math.round(t * 100) + '%', val: (v) => (v * 100).toFixed(1) + '%',
-      tip: (r) => ({ title: r.l, rows: [{ v: (r.v * 100).toFixed(1) + '%', l: 'SpireClimb', c: r.c }] }),
+      tip: (r) => ({ title: r.l, rows: [{ v: (r.v * 100).toFixed(1) + '%', l: 'SpireClimb', c: r.c }, ...provRows(r.model)] }),
     });
   }
 
@@ -714,13 +822,13 @@
     s('text', { x: 0, y: 0, class: 'lbl', transform: `translate(11 ${(top + Hh - B) / 2}) rotate(-90)`, 'text-anchor': 'middle', text: 'Slope per ECI point (log)' }, svg);
     if (172 > xlo && 172 < xhi) {
       s('line', { x1: x(172), x2: x(172), y1: top, y2: Hh - B, style: 'stroke:var(--text-secondary);stroke-width:1;opacity:0.6' }, svg);
-      s('text', { x: x(172) - 4, y: Hh - B - 6, class: 'lbl', 'text-anchor': 'end', text: 'frontier (172)' }, svg);
+      s('text', { x: x(172) - 4, y: Hh - B - 6, class: 'lbl lbl-halo', 'text-anchor': 'end', text: 'frontier (172)' }, svg);
     }
     const sorted = pts.slice().sort((a, b) => (a.b === bxSel) - (b.b === bxSel));
     sorted.forEach((b) => {
       const cx = x(b.D), cy = y(Math.log10(b.a)), on = b.b === bxSel, sat = b.status !== 'active';
       const g = s('g', { style: 'cursor:pointer' }, svg);
-      s('circle', { cx, cy, r: 12, class: 'hit' }, g);
+      s('circle', { cx, cy, r: 12, class: 'hit', style: 'cursor:pointer' }, g);
       s('circle', {
         cx, cy, r: on ? 7 : 5,
         style: sat ? `fill:var(--surface-1);stroke:var(--bench);stroke-width:2;opacity:${on ? 1 : 0.8}` : `fill:var(--bench);stroke:var(--surface-1);stroke-width:2;opacity:${on ? 1 : 0.7}`,
@@ -728,7 +836,7 @@
       if (on) {
         s('circle', { cx, cy, r: 11, style: 'fill:none;stroke:var(--text-primary);stroke-width:1.5' }, g);
         const right = cx < W - 160;
-        s('text', { x: right ? cx + 15 : cx - 15, y: cy + 4, class: 'lbl-1 lbl-strong', 'text-anchor': right ? 'start' : 'end', text: b.b }, g);
+        s('text', { x: right ? cx + 15 : cx - 15, y: cy + 4, class: 'lbl-1 lbl-strong lbl-halo', 'text-anchor': right ? 'start' : 'end', text: shortBench(b.b) }, g);
       }
       bindTip(g, () => ({
         title: b.b,
@@ -738,7 +846,7 @@
           { v: fmt(b.info, 2), l: 'information at 172 (×1000)' },
           { v: String(b.n), l: 'models scored' },
         ],
-      }));
+      }), false, true);
       g.addEventListener('click', () => selectBench(b.b));
     });
   }
@@ -760,12 +868,8 @@
     if (b.D > xlo && b.D < xhi) {
       s('line', { x1: x(b.D), x2: x(b.D), y1: y(0.5), y2: Hh - B, style: 'stroke:var(--bench);stroke-width:1' }, svg);
       s('line', { x1: L, x2: x(b.D), y1: y(0.5), y2: y(0.5), style: 'stroke:var(--bench);stroke-width:1;opacity:0.5' }, svg);
-      // the label sits right of its line unless the frontier marker would cut through it
-      const gapR = x(172) - x(b.D), flip = gapR > 0 && gapR < 76;
-      s('text', { x: x(b.D) + (flip ? -5 : 5), y: Hh - B - 6, class: 'lbl lbl-halo', 'text-anchor': flip ? 'end' : 'start', text: `D = ${fmt(b.D, 1)}` }, svg);
     }
     s('line', { x1: x(172), x2: x(172), y1: top, y2: Hh - B, style: 'stroke:var(--text-secondary);stroke-width:1;opacity:0.6' }, svg);
-    s('text', { x: x(172) - 4, y: top + 10, class: 'lbl', 'text-anchor': 'end', text: '172' }, svg);
     let p = '';
     for (let i = 0; i <= 200; i++) { const xv = xlo + (xhi - xlo) * i / 200; p += (i ? 'L' : 'M') + x(xv).toFixed(1) + ',' + y(sig(b.a * (xv - b.D))).toFixed(1); }
     s('path', { d: p, style: 'fill:none;stroke:var(--bench);stroke-width:2;stroke-linejoin:round;stroke-linecap:round' }, svg);
@@ -774,13 +878,32 @@
     obs.slice().sort((a, c) => a.on - c.on).forEach((o) => {
       s('circle', { cx: x(o.c), cy: y(o.v), r: o.on ? 4.5 : 3.5, style: o.on ? `fill:${colorOf(o.m)};stroke:var(--surface-1);stroke-width:2` : 'fill:var(--org-other);opacity:0.35' }, svg);
     });
-    // label the two models the page is about, to the left of their dots, stacked so they never collide
-    let prevY = -Infinity;
-    obs.filter((o) => o.m === LA || o.m === LB).sort((a, c) => c.v - a.v).forEach((o) => {
-      const ly = Math.max(y(o.v) + 4, prevY + 14);
-      prevY = ly;
-      s('line', { x1: x(o.c) - 6, x2: x(o.c) - 14, y1: y(o.v), y2: ly - 4, style: 'stroke:var(--muted);stroke-width:1' }, svg);
-      s('text', { x: x(o.c) - 16, y: ly, class: 'lbl-2 lbl-halo', 'text-anchor': 'end', text: short(o.m) }, svg);
+    // Labels go on last, over the dots. Each takes the first spot clear of dots and other labels, off the curve if possible.
+    const placed = [];
+    const put = (node, spots, always) => {
+      const w = node.getComputedTextLength();
+      const box = ([px, py, anchor]) => ({ x: anchor === 'end' ? px - w : px, w, y: py });
+      // + 12: a label may run into the card's padding (14px on phones)
+      const clear = (q) => q.x > L && q.x + w <= W + 12 && !obs.some((o) => o !== node.own && x(o.c) > q.x - 5 && x(o.c) < q.x + w + 5 && Math.abs(y(o.v) - q.y + 4) < 9)
+        && !placed.some((k) => k.x < q.x + w && k.x + k.w > q.x && Math.abs(k.y - q.y) < 14)
+        && (!node.own || obs.every((o) => o === node.own || gap(q, o) > 1.3 * gap(q, node.own)));   // clearly nearest to its own dot
+      const gap = (q, o) => Math.hypot(Math.max(q.x - x(o.c), 0, x(o.c) - q.x - w), y(o.v) - q.y + 4);
+      const onCurve = (q) => [0, 0.25, 0.5, 0.75, 1].some((f) => Math.abs(y(sig(b.a * (x.inv(q.x + w * f) - b.D))) - q.y + 4) < 8);
+      const boxes = spots.map(box), q = boxes.find((k) => clear(k) && !onCurve(k)) || boxes.find(clear) || (always ? boxes[0] : null);
+      if (!q) { node.remove(); return; }
+      node.setAttribute('x', q.x); node.setAttribute('y', q.y); placed.push(q);
+    };
+    put(s('text', { class: 'lbl lbl-halo', text: '172' }, svg), [[x(172) + 4, Hh - B - 6], [x(172) - 4, Hh - B - 6, 'end'], [x(172) - 4, top + 10, 'end']], true);
+    if (b.D > xlo && b.D < xhi) {
+      const d = s('text', { class: 'lbl lbl-halo', text: `Difficulty ${fmt(b.D, 1)}` }, svg);
+      put(d, x(b.D) - L > 104 ? [[L + 6, y(0.5) - 5], [x(b.D) - 5, Hh - B - 6, 'end']] : [[x(b.D) + 5, Hh - B - 6], [x(b.D) + 5, y(0.5) + 14]], true);
+    }
+    // the highest-ranked models that have a score here; a label without a clear spot is left to the tooltip
+    byS4.map((t) => obs.find((o) => o.m === t.m && o.on)).filter(Boolean).slice(0, 3).sort((a, c) => c.v - a.v).forEach((o) => {
+      const t = s('text', { class: 'lbl-2 lbl-halo', text: short(o.m) }, svg), cx = x(o.c), cy = y(o.v) + 4;
+      provMark(t, o.m);
+      t.own = o;
+      put(t, [[cx + 9, cy], [cx - 9, cy, 'end'], [cx + 9, cy + 12], [cx - 9, cy + 12, 'end'], [cx + 9, cy - 10], [cx - 9, cy - 10, 'end']]);
     });
     const hl = s('circle', { r: 8, style: 'fill:none;stroke:var(--text-primary);stroke-width:1.5;opacity:0' }, svg);
     const ov = s('rect', { x: L, y: top, width: W - L - R, height: Hh - B - top, class: 'hit' }, svg);
@@ -798,9 +921,10 @@
           { v: (best.v * 100).toFixed(1) + '%', l: 'observed score', c: colorOf(best.m) },
           { v: (sig(b.a * (best.c - b.D)) * 100).toFixed(1) + '%', l: 'fitted curve' },
           { v: fmt(best.c, 1), l: 'capability in S4 fit · click for profile' },
+          ...provRows(best.m),
         ],
       };
-    });
+    }, false, true);
     let curHover = null;
     ov.addEventListener('click', () => { if (curHover) openProfile(curHover.m); });
     ov.addEventListener('pointerleave', () => { hl.style.opacity = 0; });
@@ -816,9 +940,14 @@
   let infoN = 20;
   function renderInfo() {
     const list = D.bench.filter(benchPasses);
+    legendAbove($('info-chart'), list.slice(0, infoN).some((b) => b.status !== 'active') ? [
+      { l: 'Active benchmark', cls: 'key-rect', c: 'var(--bench)' },
+      { l: 'Saturated or near-saturated', cls: 'key-rect', c: 'color-mix(in srgb, var(--bench) 45%, transparent)' },
+    ] : []);
+    $('info-n').parentNode.style.display = list.length > 20 ? '' : 'none';   // nothing to choose when a filter leaves 20 or fewer
     segmented($('info-n'), [{ k: 20, l: 'Top 20' }, { k: 999, l: `All ${list.length}` }], infoN, (k) => { infoN = k; renderInfo(); });
     const rows = list.slice(0, infoN).map((b) => ({
-      l: b.b, v: b.info, c: 'var(--bench)', dim: b.status !== 'active', b,
+      l: b.b, s: shortBench(b.b), v: b.info, c: 'var(--bench)', dim: b.status !== 'active', b,
       tag: [b.group !== 'epoch' ? GROUP_LABEL[b.group] : '', STATUS_LABEL[b.status]].filter(Boolean).join(' · '),
     }));
     hBars($('info-chart'), rows, {
@@ -843,31 +972,45 @@
     const el = $('cov-chart');
     el.style.overflowX = 'auto';
     const models = byS4.filter((t) => passes(t.m)), benches = D.bench.filter(benchPasses);
-    if (!models.length || !benches.length) { emptyIn(el); $('cov-legend').replaceChildren(); return; }
+    if (!models.length || !benches.length) { emptyIn(el, NO_TRACKED); $('cov-legend').replaceChildren(); return; }
     const nar = isNarrow();
-    const L = nar ? 104 : 150, R = 34, gap = 2, top = 150;
-    const cw = Math.max(11, (width(el) - L - R) / benches.length), ch = 20;
-    const W = L + R + cw * benches.length, Hh = top + models.length * ch + 4;
-    const svg = svgIn(el, W, Hh, 'Heatmap of benchmark coverage by model');
+    const names = benches.map((b) => shortBench(b.b)).map((n) => (n.length > 25 ? n.slice(0, 24) + '…' : n));
+    // L names column, R count column; the header is as tall as the longest benchmark name needs
+    const L = nar ? 112 : 150, R = 34, gap = 2, ch = isCompact() ? 24 : 20;
+    const top = Math.min(150, 20 + Math.max(...names.map((n) => n.length)) * 5.6);
+    const cw = Math.min(64, Math.max(nar ? 14 : 11, (width(el) - L - R) / benches.length));
+    const gw = cw * benches.length + R, Hh = top + models.length * ch + 4;
+    // Names and grid are separate drawings: the names stay put while the grid scrolls sideways under them.
+    el.replaceChildren();
+    const wrap = h('div', { class: 'cov-wrap' }, el);
+    const left = svgIn(h('div', { class: 'cov-names' }, wrap), L, Hh, 'Models');
+    const svg = svgIn(h('div', null, wrap), gw, Hh, 'Heatmap of benchmark coverage by model');
     const look = {}; benches.forEach((b) => { look[b.b] = {}; b.obs.forEach(([m, v]) => { look[b.b][m] = v; }); });
     benches.forEach((b, j) => {
-      const cx = L + j * cw + cw / 2 + 3.5;
-      const name = b.b.length > 25 ? b.b.slice(0, 24) + '…' : b.b;
-      s('text', { x: cx, y: top - 6, class: 'lbl', style: 'font-size:10.5px', transform: `rotate(-90 ${cx} ${top - 6})`, text: name }, svg);
+      const cx = j * cw + cw / 2 + 3.5;
+      const lab = s('text', { x: cx, y: top - 6, class: 'lbl', style: 'font-size:10.5px', transform: `rotate(-90 ${cx} ${top - 6})`, text: names[j] }, svg);
+      bindTip(lab, () => ({ title: b.b, rows: [{ v: String(b.n), l: 'models scored' }, { v: fmt(b.info, 2), l: 'information at 172 (×1000)' }] }), false, true);
     });
-    s('text', { x: W, y: top - 6, class: 'lbl', 'text-anchor': 'end', text: 'n' }, svg);
+    s('text', { x: gw, y: top - 6, class: 'lbl', 'text-anchor': 'end', text: 'n' }, svg);
     models.forEach((t, i) => {
-      const y = top + i * ch;
-      const lab = s('text', { x: 0, y: y + ch / 2 + 4, class: 'lbl-1 clickable', style: 'font-size:12px', text: nar ? short(t.m) : t.m }, svg);
+      const y = top + i * ch, n = benches.filter((b) => look[b.b][t.m] != null).length;
+      const lab = s('g', { class: 'row clickable' }, left);
+      s('rect', { x: 1, y: y + 1, width: L - 6, height: ch - 2, rx: 5, class: 'row-hl' }, lab);   // inside the scroll box, or the focus ring is cut off
+      provMark(s('text', { x: 5, y: y + ch / 2 + 4, class: 'lbl-1', style: 'font-size:12px', text: nar ? short(t.m) : t.m }, lab), t.m);
+      bindTip(lab, () => ({ title: t.m, rows: [{ v: `${n} of ${benches.length}`, l: 'benchmarks scored · click for profile' }, ...provRows(t.m)] }), true);
+      lab.setAttribute('role', 'button');
       lab.addEventListener('click', () => openProfile(t.m));
-      s('text', { x: W, y: y + ch / 2 + 4, class: 'lbl-num', 'text-anchor': 'end', text: String(t.n) }, svg);
+      onActivate(lab, () => openProfile(t.m));
+      s('text', { x: gw, y: y + ch / 2 + 4, class: 'lbl-num', 'text-anchor': 'end', text: String(n) }, svg);
       benches.forEach((b, j) => {
         const v = look[b.b][t.m];
-        const xx = L + j * cw;
-        if (v == null) { s('rect', { x: xx + gap / 2, y: y + gap / 2, width: cw - gap, height: ch - gap, rx: 2, style: 'fill:var(--surface-2);opacity:0.55' }, svg); return; }
-        const g = s('g', { class: 'hoverable' }, svg);
-        s('rect', { x: xx + gap / 2, y: y + gap / 2, width: cw - gap, height: ch - gap, rx: 2, style: `fill:${seq(0.08 + 0.92 * v)}`, class: 'lift' }, g);
-        bindTip(g, () => ({ title: `${t.m} · ${b.b}`, rows: [{ v: (v * 100).toFixed(1) + '%', l: 'score' }] }));
+        const xx = j * cw;
+        if (v == null) { s('rect', { x: xx + gap / 2, y: y + gap / 2, width: cw - gap, height: ch - gap, rx: 2, class: 'cov-none' }, svg); return; }
+        const g = s('g', { class: 'hoverable' }, svg), fill = seq(0.08 + 0.92 * v);
+        s('rect', { x: xx + gap / 2, y: y + gap / 2, width: cw - gap, height: ch - gap, rx: 2, style: `fill:${fill}`, class: 'lift' }, g);
+        // a benchmark filter leaves few, wide columns: print the score when it fits
+        if (cw >= 40) s('text', { x: xx + cw / 2, y: y + ch / 2 + 4, 'text-anchor': 'middle', style: `fill:${inkOn(fill)};font-size:11px;font-variant-numeric:tabular-nums`, text: pct(v) }, g);
+        bindTip(g, () => ({ title: `${t.m} · ${b.b}`, rows: [{ v: (v * 100).toFixed(1) + '%', l: 'score' }] }), false, true);
       });
     });
     // scale legend
@@ -879,8 +1022,13 @@
     bar.style.background = `linear-gradient(90deg, ${[0, 0.25, 0.5, 0.75, 1].map((v) => seq(0.08 + 0.92 * v)).join(',')})`;
     h('span', { text: '100% score' }, it);
     const it2 = h('span', { class: 'item' }, lg);
-    const k = h('span', { class: 'key-rect' }, it2); k.style.background = 'var(--surface-2)';
+    h('span', { class: 'key-rect key-none' }, it2);
     h('span', { text: 'no score' }, it2);
+    if (models.some((t) => PROV.has(t.m))) {
+      const it3 = h('span', { class: 'item' }, lg);
+      h('span', { class: 'prov-mark', text: '†' }, it3);
+      h('span', { text: PROV_NOTE }, it3);
+    }
   }
 
   // (the timeline chart lives in trend.js)
@@ -889,9 +1037,9 @@
   let allSort = { col: 0, dir: 1 }, allShowAll = false;
   const ALLCOLS = [
     { l: 'Rank', num: true, f: (r) => String(r.rank), k: (r) => r.rank },
-    { l: 'Model', f: (r) => r.m, sw: (r) => orgColor(r.org), k: (r) => r.m },
+    { ...MODEL_COL, k: (r) => r.m },
     { l: 'Organization', f: (r) => r.org, k: (r) => r.org, cls: () => 'dim' },
-    { l: 'Released', f: (r) => r.date || '—', k: (r) => r.date || '', cls: () => 'dim' },
+    { l: 'Released', f: (r) => r.date || '—', k: (r) => r.date || null, desc: true, cls: () => 'dim' },
     { l: 'Epoch', num: true, f: (r) => fmt(r.official), k: (r) => r.official },
     { l: 'S2', num: true, f: (r) => fmt(r.S2), k: (r) => r.S2 },
     { l: 'S4', num: true, f: (r) => fmt(r.S4), k: (r) => r.S4 },
@@ -912,10 +1060,16 @@
     if (!allShowAll) rows = rows.slice(0, 25);
     makeTable($('all-table'), ALLCOLS, rows, {
       sortCol: allSort.col, sortDir: allSort.dir,
-      sort: (i) => { allSort = { col: i, dir: allSort.col === i ? -allSort.dir : (ALLCOLS[i].num && i !== 0 ? -1 : 1) }; renderAll(); },
+      sort: (i) => { allSort = { col: i, dir: allSort.col === i ? -allSort.dir : ((ALLCOLS[i].num && i !== 0) || ALLCOLS[i].desc ? -1 : 1) }; renderAll(); },   // scores and dates start with the highest / newest
       rowClick: (r) => openProfile(r.m),
     });
-    $('all-count').textContent = total ? `Showing ${rows.length} of ${total}` : 'No models match the current filters.';
+    const cnt = $('all-count');
+    cnt.textContent = total ? `Showing ${rows.length} of ${total}` : '';
+    if (rows.some((r) => PROV.has(r.m))) {
+      cnt.appendChild(document.createTextNode(' · '));
+      h('span', { class: 'prov-mark', text: '†' }, cnt);
+      cnt.appendChild(document.createTextNode(` ${PROV_NOTE}`));
+    }
     $('all-more').textContent = allShowAll ? 'Show first 25' : 'Show all';
     $('all-more').hidden = total <= 25;
   }
@@ -946,28 +1100,52 @@
   }
 
   // ---------------------------------------------------------------- what's new since the previous snapshot
+  const andList = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+  // "New" mixes fresh releases with old models that Epoch has only now scored; the old ones start out folded away
+  const NEW_DAYS = 60;
+  const newSince = new Date(Date.parse(D.snapshot + 'T00:00:00Z') - NEW_DAYS * 864e5).toISOString().slice(0, 10);
+  const isRecent = (r) => !!r.date && r.date >= newSince;
+  let freshAll = false;
+  const newFoot = h('div', { class: 'tbl-foot' });
+  $('new-table').after(newFoot);
+  const newCount = h('span', null, newFoot), newMore = h('button', { class: 'table-toggle', type: 'button' }, newFoot);
+  newMore.addEventListener('click', () => { freshAll = !freshAll; renderFresh(); });
+  const movedNote = h('p', { class: 'note' });
+  $('moved-table').after(movedNote);
   function renderFresh() {
-    const rows = D.fresh.filter((r) => passes(r.m));
-    const prov = D.fresh.filter((r) => r.prov).map((r) => r.m);
-    $('new-sub').textContent = `${D.fresh.length} models are new since ${D.prevSnapshot}. ${prov.length ? `${prov.join(', ')} are provisional: Epoch has not scored them yet. ` : ''}Rank is the model's place in the CCI (S4) among all ${D.leaderboard.length} models.`;
-    if (!rows.length) { emptyIn($('new-table')); } else {
-      makeTable($('new-table'), [
-        { l: 'Rank', num: true, f: (r) => String(r.rank) },
-        { l: 'Model', f: (r) => r.m, sw: (r) => colorOf(r.m) },
-        { l: 'Organization', f: (r) => r.org, cls: () => 'dim' },
-        { l: 'Released', f: (r) => r.date || '—', cls: () => 'dim' },
-        { l: 'Epoch', num: true, f: (r) => (r.prov ? 'not yet' : fmt(r.official)) },
-        { l: 'CCI (S4)', num: true, f: (r) => fmt(r.S4) },
-        { l: 'Benchmarks', num: true, f: (r) => String(r.n) },
-      ], rows, { rowClick: (r) => openProfile(r.m) });
-    }
-    const moved = D.tracked.filter((t) => t.prevS4 != null && passes(t.m)).sort((a, b) => b.S4 - a.S4).slice(0, 8);
+    const all = D.fresh.filter((r) => passes(r.m)), recent = all.filter(isRecent);
+    const foldable = recent.length > 0 && recent.length < all.length;
+    const rows = foldable && !freshAll ? recent : all;
+    const prov = D.fresh.filter((r) => PROV.has(r.m)).map((r) => r.m), nRecent = D.fresh.filter(isRecent).length;
+    $('new-sub').textContent = `${D.fresh.length} models are new since ${D.prevSnapshot}: ${nRecent} came out in the last ${NEW_DAYS} days, and ${D.fresh.length - nRecent} are older models that Epoch has only now scored. ` +
+      (prov.length ? `${andList(prov)} (†) ${prov.length > 1 ? 'are' : 'is'} provisional: Epoch has not scored ${prov.length > 1 ? 'them' : 'it'} yet. ` : '') +
+      `Rank is the model's place in the CCI (S4) among all ${D.leaderboard.length} models.`;
+    makeTable($('new-table'), [
+      { l: 'Rank', num: true, f: (r) => String(r.rank) },
+      MODEL_COL,
+      { l: 'Organization', f: (r) => r.org, cls: () => 'dim' },
+      { l: 'Released', f: (r) => r.date || '—', cls: () => 'dim' },
+      { l: 'Epoch', num: true, f: (r) => fmt(r.official) },
+      { l: 'CCI (S4)', num: true, f: (r) => fmt(r.S4) },
+      { l: 'Benchmarks', num: true, f: (r) => String(r.n) },
+    ], rows, { rowClick: (r) => openProfile(r.m), empty: 'No new models match the current filters.' });
+    newFoot.style.display = foldable ? '' : 'none';
+    newCount.textContent = `Showing ${rows.length} of ${all.length}`;
+    const nOld = all.length - recent.length;
+    newMore.textContent = freshAll ? 'Show recent releases only' : `Show ${nOld} older model${nOld === 1 ? '' : 's'}`;
+    const now = byS4.filter((t) => passes(t.m)), moved = now.filter((t) => t.prevS4 != null).slice(0, 8);
     makeTable($('moved-table'), [
-      { l: 'Model', f: (r) => r.m, sw: (r) => colorOf(r.m) },
+      { l: 'Rank', num: true, f: (r) => String(RANK.S4[r.m]) },
+      MODEL_COL,
       { l: D.prevSnapshot, num: true, f: (r) => fmt(r.prevS4) },
       { l: D.snapshot, num: true, f: (r) => fmt(r.S4) },
       { l: 'Change', num: true, f: (r) => sgn(r.S4 - r.prevS4) },
-    ], moved, { rowClick: (r) => openProfile(r.m) });
+    ], moved, { rowClick: (r) => openProfile(r.m), empty: 'No tracked model from the previous snapshot matches the current filters.' });
+    // name the new models that rank among the rows shown, so the skipped ranks are not a riddle
+    const last = moved.length ? moved[moved.length - 1].S4 : Infinity;
+    const skipped = now.filter((t) => t.prevS4 == null && t.S4 > last).map((t) => `#${RANK.S4[t.m]} ${t.m}`);
+    movedNote.style.display = skipped.length ? '' : 'none';
+    movedNote.textContent = `Not listed: ${andList(skipped)}, new in this snapshot, with no earlier score to compare.`;
   }
 
   function orgLegendAll() { document.querySelectorAll('.org-legend').forEach(orgLegend); }
