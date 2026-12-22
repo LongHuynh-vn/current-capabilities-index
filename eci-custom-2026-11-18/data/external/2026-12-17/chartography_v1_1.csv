@@ -1,0 +1,40 @@
+model_epoch_name,score_percent
+GPT-6.3 Astra,92.3
+GPT-6.2 Astra,90.7
+Claude Opus 5.5,89.6
+GPT-6 Astra,88.6
+GPT-6.2 Sol,87.7
+Gemini 4 Hydrogen,87.2
+Gemini 4 Neon,86.6
+Gemini 4 Carbon,85.5
+Muse Spark 1.3,84.6
+Claude Opus 5,84.4
+Gemini 3.8 Flash,81.7
+Claude Fable 5.2,80.8
+Claude Fable 5.1,79.6
+GPT-6 Sol,79.4
+Muse Ember,79.3
+Claude Fable 5,79.0
+GPT-5.6 Sol,78.6
+Inkling 2 Small,75.6
+Qwen4-Max,75.3
+Qwen 3.8 Max,75.2
+Gemini 3.7 Flash,74.9
+Grok 4.7,74.6
+GLM-5.4,74.3
+GLM-5.3-Flash,72.7
+GPT-5.6 Luna,72.2
+GPT-6 Luna,68.0
+Muse Spark 1.2,66.7
+Kimi K3,66.4
+GLM-5.3,64.2
+Claude Sonnet 5,64.0
+GPT-5.6 Terra,58.8
+Tencent Hy4,56.6
+Gemini 3.1 Pro,54.2
+Grok 4.6,44.4
+Amazon Ergo,37.3
+Kimi K2.7 Code,31.5
+Beam 1.0,27.3
+Inkling,15.0
+Nemotron 3 Ultra,6.8

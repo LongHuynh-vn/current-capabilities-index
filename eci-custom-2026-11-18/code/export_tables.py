@@ -1,7 +1,7 @@
-"""Export the hand-collected benchmark tables of the current snapshot (run8.py, 2026-12-17) to data/external/*.csv
+"""Export the hand-collected benchmark tables of the current snapshot (run9.py, 2026-12-22) to data/external/*.csv
 and write the final result tables to results/final/.
 
-The 2026-11-18 tables (run6.py, plus the Vals tests of run7.py) are frozen in data/external/2026-11-18/.
+Earlier tables are frozen in data/external/2026-11-18/ (run6.py, plus the Vals tests of run7.py) and data/external/2026-12-17/ (run8.py).
 
 Run from inside code/:  python3 export_tables.py
 """
@@ -10,25 +10,25 @@ sys.path.insert(0, '.')
 from paths import ROOT
 import numpy as np
 from fit import fit, anchor
-import run8 as R
+import run9 as R
 
 EXT = os.path.join(ROOT, 'data', 'external'); os.makedirs(EXT, exist_ok=True)
 FIN = os.path.join(ROOT, 'results', 'final'); os.makedirs(FIN, exist_ok=True)
-ACC = '2026-12-17'
+ACC = '2026-12-22'
 
 # (benchmark name used in the fit, dict of model -> score in %, source label, accessed)
 TABLES = [
     ('FrontierCode 2.0', R.fc2, 'Cognition FrontierCode leaderboard, rescored scale (best effort per model)', ACC),
     ('ARC-AGI-3 Standard', R.arc3, 'ARC Prize leaderboard (ARC-AGI-3 Standard column)', ACC),
     ('Terminal-Bench 4.1', R.tb41, 'tbench.ai leaderboard (TB 4.1, best effort per model)', ACC),
-    ('HLE-Diamond', R.hle, 'Artificial Analysis HLE-Diamond page (best variant); models no longer on the page keep their 2026-11-11/17 values', '2026-11-11 / 2026-11-17 / ' + ACC),
+    ('HLE-Diamond', R.hle, 'Artificial Analysis HLE-Diamond page (best variant); models no longer on the page keep their earlier values', '2026-11-11 / 2026-11-17 / 2026-12-17 / ' + ACC),
     ('MKA', R.mka, 'Artificial Analysis MKA page (mkaClimbWsr, best variant)', '2026-11-11 / ' + ACC),
     ('AA-3D v2 (Elo)', R.elo3d, 'Artificial Analysis AA-3D v2.0 leaderboard; converted to win-prob vs GPT-6 Luna (Elo 1000)', ACC),
     ('Chartography v1.1', R.chart, 'Surge AI Chartography v1.1 leaderboard', ACC),
-    ('RoboDojo Sim', R.robo, 'Anthropic Claude Fable 5.2 launch page (RoboDojo Sim, run internally on one harness)', '2026-11-11'),
+    ('RoboDojo Sim', R.robo, 'Anthropic Claude Fable 5.2 and Opus 5.6 / Sonnet 5.6 launch pages (RoboDojo Sim, run internally by Anthropic)', '2026-11-11 / ' + ACC),
     ('Riemann-bench', R.riemann, 'Surge AI Riemann-bench leaderboard', ACC),
     ('MathArena', R.matharena, 'MathArena models page, expected performance (best variant per model, >= 17%)', ACC),
-    ('BenchCAD 2.1', R.benchcad, 'OpenAI GPT-6.2 launch page chart "BenchCAD 2.1 Core" (max); Sonnet 5.5 / Fable 5.1 / Haiku 5.5 from Claude Fable 5.2 system card sec. 8.13.2 (with tools)', '2026-11-17'),
+    ('BenchCAD 2.1', R.benchcad, 'OpenAI GPT-6.2 launch page chart "BenchCAD 2.1 Core" (max); Sonnet 5.5 / Fable 5.1 / Haiku 5.5 from Claude Fable 5.2 system card sec. 8.13.2 (with tools); Opus 5.6 / Sonnet 5.6 from their launch page (with tools)', '2026-11-17 / ' + ACC),
 ]
 
 
@@ -46,11 +46,15 @@ with open(os.path.join(EXT, 'INDEX.csv'), 'w', newline='') as fi:
             for m, v in sorted(d.items(), key=lambda kv: -kv[1]):
                 w.writerow([m, v, round(100 / (1 + 10 ** ((1000 - v) / 400)), 3)] if elo else [m, v])
         wi.writerow([fn, name, len(d), src, acc])
-    fn = 'gpt63_arc_agi_rows.csv'
+    fn = 'provisional_epoch_set_rows.csv'
     with open(os.path.join(EXT, fn), 'w', newline='') as f:
-        w = csv.writer(f); w.writerow(['model', 'benchmark', 'performance'])
-        for r in R.arc_new: w.writerow(r)
-    wi.writerow([fn, 'ARC-AGI-1/-2 rows for GPT-6.3 Astra (not yet in Epoch; ARC-AGI-1 is dropped in S2+)', 1, 'ARC Prize leaderboard', ACC])
+        w = csv.writer(f); w.writerow(['model', 'benchmark', 'performance', 'source'])
+        for m, b, v in R.prov_rows:
+            w.writerow([m, b, round(v, 4), 'Epoch raw run, mapped to ECI performance' if b in R.EPOCH_RAW else
+                        'ARC Prize leaderboard, divided by 0.985 like Epoch' if b.startswith('ARC') else
+                        'Artificial Analysis CritPt v2' if b == 'CritPt v2' else 'frontierswe.com (mean@5)'])
+    wi.writerow([fn, "Epoch-set benchmark rows for models Epoch has not scored yet (Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium)", len(R.PROV),
+                 'Epoch benchmark_data.zip, ARC Prize, Artificial Analysis, FrontierSWE', ACC])
 
 # ---------- final tables ----------
 SC = ['S2', 'S4', 'S5', 'S6', 'S4_noSpire']
@@ -66,10 +70,10 @@ with open(os.path.join(FIN, 'leaderboard_all_models.csv'), 'w', newline='') as f
                 'S4_minus_SpireClimb'])
     for i, r in enumerate(rows, 1): w.writerow([i] + r)
 
-# bootstrap summaries from the archived runs (results/original/boot8_*.json)
+# bootstrap summaries from the archived runs (results/original/boot9_*.json)
 for scen in ['S4', 'S5']:
     As, keys = [], None
-    for fjs in sorted(glob.glob(os.path.join(ROOT, 'results', 'original', f'boot8_{scen}_*.json'))):
+    for fjs in sorted(glob.glob(os.path.join(ROOT, 'results', 'original', f'boot9_{scen}_*.json'))):
         d = json.load(open(fjs)); keys = d['keys']; As += d['A']
     Arr = np.array(As, dtype=float)
     B = np.nan_to_num(Arr, nan=-1e9); Rk = (-B).argsort(1).argsort(1) + 1

@@ -1,6 +1,8 @@
 model_epoch_name,score_percent
+Claude Opus 5.6,91.4
 Claude Fable 5.2,83.5
 GPT-6.2 Astra,82.5
+Claude Sonnet 5.6,82.0
 GPT-6.2 Sol,73.1
 Claude Opus 5.5,65.3
 GPT-6 Astra,62.6

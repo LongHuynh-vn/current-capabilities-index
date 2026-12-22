@@ -4,19 +4,22 @@
 
 The CCI is the [Epoch Capabilities Index](https://epoch.ai/eci) (ECI) re-fit on Epoch's own data, on the same scale, with outdated benchmark versions replaced by current ones and eight newer frontier benchmarks added. It is an independent re-implementation and is **not affiliated with Epoch AI**.
 
-Snapshot: **2026-12-17** (previous: 2026-11-18).
+Snapshot: **2026-12-22** (previous: 2026-12-17, 2026-11-18).
 
 | # | Model | Epoch ECI | CCI (S4) |
 |---|---|---|---|
-| 1 | GPT-6.3 Astra | 175.08 | **171.87** |
-| 2 | Claude Fable 5.2 | 172.06 | **170.65** |
-| 3 | GPT-6.2 Astra | 170.54 | **168.59** |
-| 4 | Gemini 4 Neon | 170.48 | **168.55** |
-| 5 | Gemini 4 Carbon | 168.64 | **167.40** |
+| 1 | GPT-Ada | 177.39 | **174.63** |
+| 2 | Claude Opus 5.6 | not yet | **173.61** (provisional) |
+| 3 | GPT-6.3 Astra | 174.75 | **171.49** |
+| 4 | Claude Fable 5.2 | 172.11 | **170.41** |
+| 5 | Claude Sonnet 5.6 | not yet | **169.28** (provisional) |
+| 13 | Gemini Helium | not yet | **166.21** (provisional) |
 
-GPT-6.3 Astra (released 2026-12-11) is #1 on both. Epoch puts it 3.02 points ahead of Fable 5.2; on the current benchmark set the lead is 1.22 points, and Astra holds #1 in 93% of 160 bootstrap resamples. Gemini 4 Neon debuts in a dead heat with GPT-6.2 Astra for #3 (51% vs 49%).
+GPT-Ada (OpenAI, invitation-only preview, 2026-12-21) is #1 and holds that rank in 96% of 160 bootstrap resamples. Claude Opus 5.6 (2026-12-21) debuts at #2.
 
-What changed since 2026-11-18: 15 models joined Epoch's data, Epoch added two benchmarks (CritPt v2, MazeBench) and refit its official scores, and every added benchmark table was re-read. AA-3D and Chartography moved to new versions (v2, v1.1), so those tables were replaced whole.
+**Provisional** means Epoch has not scored the model yet. Its CCI is our raw fit plus the average frontier offset, on fewer benchmarks (13 for Opus 5.6 and Sonnet 5.6, 8 for Gemini Helium) and without a SpireClimb score, so expect it to move.
+
+What changed since 2026-12-17: 17 models joined Epoch's data and three more were added as provisional, GPT-6.3 Astra got its missing Epoch scores (including SpireClimb), Epoch refit its official scores, and the added benchmark tables were re-read.
 
 ## What's in the repo
 
@@ -31,8 +34,8 @@ site/                       the website (static HTML/CSS/JS, no build step, no d
   build_data.py             builds data.js from the archive
 eci-custom-2026-11-18/      the analysis archive: data, fitting code, results, methodology
   README.md, METHODOLOGY.md, RESULTS.md, SOURCES.md
-  code/                     2PL IRT fit, scenarios, bootstrap (run8.py is the current headline)
-  data/                     Epoch snapshots + hand-collected benchmark tables (older tables in data/external/2026-11-18/)
+  code/                     2PL IRT fit, scenarios, bootstrap (run9.py is the current headline)
+  data/                     Epoch snapshots + hand-collected benchmark tables (older tables in data/external/<date>/)
   results/                  final tables and the original run outputs
 index.html                  redirects to site/
 ```

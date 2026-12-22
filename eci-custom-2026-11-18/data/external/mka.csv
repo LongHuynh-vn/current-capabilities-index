@@ -1,8 +1,11 @@
 model_epoch_name,score_percent
+Claude Opus 5.6,57.5
 Claude Fable 5.2,56.56
 Gemini 4 Neon,56.48
 GPT-6.3 Astra,55.82
 Gemini 4 Carbon,54.34
+Gemini Helium,53.81
+Claude Sonnet 5.6,53.52
 Claude Opus 5.5,53.01
 GPT-6.2 Astra,52.67
 Claude Sonnet 5.5,51.99

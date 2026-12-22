@@ -1,0 +1,53 @@
+model_epoch_name,score_percent
+GPT-6.3 Astra,97.7
+GPT-6.2 Astra,86.4
+Gemini 4 Neon,84.8
+GPT-6.2 Sol,83.4
+Gemini 4 Carbon,80.4
+GPT-6.1 Sol,75.2
+GPT-6 Astra,74.7
+Claude Fable 5.2,74.1
+GPT-6 Sol,70.5
+Claude Opus 5.5,68.7
+Claude Fable 5.1,67.5
+Claude Opus 5,57.9
+Gemini 4 Argon,57.3
+GPT-5.6 Sol,50.7
+GPT-5.5,49.4
+Kimi K3.1 Pro,47.5
+Muse Wonder,45.6
+Qwen4-Max,44.1
+GPT-5.4 Pro,43.6
+Claude Fable 5,42.1
+DeepSeek V4.1 Flash 1017,41.1
+Kimi K3,39.8
+Qwen 3.8 Max,39.7
+Muse Spark 1.3,38.3
+Inkling 2 Small,37.5
+Muse Spark 1.1,36.2
+DeepSeek V4.1 Flash,35.1
+Claude Opus 4.8,33.3
+Grok 4.7,33.3
+GPT-5.4,32.6
+GPT-5.2,30.2
+Gemini 3.8 Flash,30.0
+Grok 4.5,29.6
+Gemini 3.1 Pro,27.4
+Muse Spark Open,25.7
+DeepSeek-V4-Flash,24.7
+DeepSeek-V4-Pro,24.5
+Gemini 3.7 Flash,24.0
+Gemini 3.5 Flash,23.9
+Mistral Large 4,23.9
+Kimi K2.6,23.2
+Claude Opus 4.6,22.5
+Gemini 3.6 Flash,22.4
+GLM-5.2,22.1
+Claude Opus 4.7,20.2
+Gemini 3 Pro,20.1
+Gemini 3 Flash,20.1
+GLM-5.1,19.9
+GLM-5,19.7
+Kimi K2.5,18.3
+GPT-5.1,17.9
+GPT-5,17.7

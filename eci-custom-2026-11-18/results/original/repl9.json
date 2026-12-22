@@ -1,0 +1,62 @@
+{
+ "O official replication": {
+  "GPT-Ada": 178.95,
+  "GPT-6.3 Astra": 176.25,
+  "Claude Fable 5.2": 172.34,
+  "GPT-6.2 Astra": 172.12
+ },
+ "O -SpireClimb": {
+  "GPT-Ada": 179.57,
+  "GPT-6.3 Astra": 174.86,
+  "Claude Fable 5.2": 174.43,
+  "GPT-6.2 Astra": 171.65
+ },
+ "O -MirrorCode": {
+  "GPT-Ada": 178.54,
+  "GPT-6.3 Astra": 175.86,
+  "Claude Fable 5.2": 171.78,
+  "GPT-6.2 Astra": 172.16
+ },
+ "O -CritPt v2": {
+  "GPT-Ada": 180.07,
+  "GPT-6.3 Astra": 177.38,
+  "Claude Fable 5.2": 173.12,
+  "GPT-6.2 Astra": 172.91
+ },
+ "O -MazeBench": {
+  "GPT-Ada": 178.91,
+  "GPT-6.3 Astra": 176.22,
+  "Claude Fable 5.2": 172.26,
+  "GPT-6.2 Astra": 172.19
+ },
+ "O -EBR-bench": {
+  "GPT-Ada": 178.18,
+  "GPT-6.3 Astra": 175.6,
+  "Claude Fable 5.2": 172.05,
+  "GPT-6.2 Astra": 171.77
+ },
+ "O -Chess Puzzles": {
+  "GPT-Ada": 179.11,
+  "GPT-6.3 Astra": 176.64,
+  "Claude Fable 5.2": 172.8,
+  "GPT-6.2 Astra": 172.62
+ },
+ "O -saturated": {
+  "GPT-Ada": 178.13,
+  "GPT-6.3 Astra": 175.5,
+  "Claude Fable 5.2": 171.62,
+  "GPT-6.2 Astra": 171.42
+ },
+ "S4": {
+  "GPT-Ada": 176.19,
+  "GPT-6.3 Astra": 172.99,
+  "Claude Fable 5.2": 170.65,
+  "GPT-6.2 Astra": 170.07
+ },
+ "S5": {
+  "GPT-Ada": 173.86,
+  "GPT-6.3 Astra": 170.86,
+  "Claude Fable 5.2": 168.6,
+  "GPT-6.2 Astra": 168.06
+ }
+}

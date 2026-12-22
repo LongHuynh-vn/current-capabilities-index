@@ -290,7 +290,8 @@
       h('div', { class: 'sub', text: sub }, t);
     };
     tile('hero-tile', `${LA}, CCI`, fmt(a.S4), `Epoch official ${fmt(a.official)}`, colorOf(LA));
-    tile('', `Lead over ${short(LB)}`, sgn(a.S4 - b.S4), `On Epoch's set: ${sgn(a.official - b.official)}`);
+    const second = byS4.find((t) => t.m !== LA);   // can be a provisional model, unlike LB
+    tile('', `Lead over ${short(second.m)}`, sgn(a.S4 - second.S4), second.prov ? `#2 is provisional. Over ${short(LB)}: ${sgn(a.S4 - b.S4)}` : `On Epoch's set: ${sgn(a.official - second.official)}`);
     tile('', 'Holds #1 when resampled', pct(a.rank4[0]), `of ${D.nboot} resamples, 20% of benchmarks dropped each`);
     tile('', 'Benchmarks in S4', String(D.nbenchS4), `${D.nobsS4.toLocaleString()} scores across ${D.nmodelsS4} models`);
   }
@@ -366,7 +367,7 @@
             title: t.m,
             rows: [
               { v: fmt(v), l: SCEN.find((q) => q.k === lbScen).l, c },
-              { v: t.official != null ? `${fmt(t.official)} [${fmt(t.lo, 1)}–${fmt(t.hi, 1)}]` : 'none', l: 'Epoch official [CI]' },
+              { v: t.official != null ? `${fmt(t.official)} [${fmt(t.lo, 1)}–${fmt(t.hi, 1)}]` : 'not yet, CCI is provisional', l: 'Epoch official [CI]' },
               ...(b ? [{ v: `${fmt(b.med)} [${fmt(b.lo, 1)}–${fmt(b.hi, 1)}]`, l: 'bootstrap median [5–95%]' }] : []),
               ...(lbScen === 'S4' ? [{ v: pct(t.rank4[0], 1), l: 'resamples at #1' }] : []),
               { v: String(t.n), l: 'benchmarks in S4 · click for profile' },
@@ -389,7 +390,7 @@
       if (t.official != null) { n.link.setAttribute('x1', x(t.official)); n.link.setAttribute('x2', x(v)); } else n.link.style.display = 'none';
       n.val.textContent = fmt(v);
       n.val.setAttribute('class', 'lbl-num' + (i < 4 ? ' lbl-strong' : ''));
-      if (n.delta) n.delta.textContent = t.official != null ? sgn(v - t.official) : 'no official';
+      if (n.delta) n.delta.textContent = t.official != null ? sgn(v - t.official) : 'provisional';
     });
   }
   TABLES.lb = (box) => {
@@ -566,7 +567,9 @@
   }
 
   const SA = short(LA), SB = short(LB), GAPL = `${SA} − ${SB}`;
-  const gapColor = (v) => v >= 0 ? colorOf(LA) : colorOf(LB);
+  // when both models come from one lab, the second one turns grey so the two directions stay distinct
+  const CA = colorOf(LA), CB = colorOf(LB) === CA ? 'var(--muted)' : colorOf(LB);
+  const gapColor = (v) => v >= 0 ? CA : CB;
   function gapItems() {
     const out = [];
     const RP = {}; D.repl.forEach((r) => { RP[r.name] = r; });
@@ -587,7 +590,7 @@
     return out;
   }
   function renderGap() {
-    legend($('gap-legend'), [{ l: `${SA} ahead`, cls: 'key-rect', c: colorOf(LA) }, { l: `${SB} ahead`, cls: 'key-rect', c: colorOf(LB) }]);
+    legend($('gap-legend'), [{ l: `${SA} ahead`, cls: 'key-rect', c: CA }, { l: `${SB} ahead`, cls: 'key-rect', c: CB }]);
     divBars($('gap-chart'), gapItems(), { label: `Bar chart of the ${GAPL} gap by variant`, unit: GAPL, color: gapColor });
   }
   TABLES.gap = (box) => makeTable(box, [
@@ -617,15 +620,15 @@
   function renderLoo() {
     segmented($('loo-set'), LOO_SETS, looSet, (k) => { looSet = k; renderLoo(); refreshTable('loo'); });
     $('loo-sub').textContent = `Change in the ${GAPL} gap (${sgn(D.looBase[looSet])} in a raw fit) when one benchmark is removed from ${looSet === 'O' ? "Epoch's set" : 'S4'}.`;
-    legend($('loo-legend'), [{ l: `Removal favors ${SB}`, cls: 'key-rect', c: colorOf(LB) }, { l: `Removal favors ${SA}`, cls: 'key-rect', c: colorOf(LA) }]);
+    legend($('loo-legend'), [{ l: `Removal favors ${SB}`, cls: 'key-rect', c: CB }, { l: `Removal favors ${SA}`, cls: 'key-rect', c: CA }]);
     const items = looRows().map((r) => ({ l: r.b, v: r.d, strong: Math.abs(r.d) > 0.75 }));
-    divBars($('loo-chart'), items, { L: 200, label: 'Leave-one-benchmark-out gap changes', unit: `change in ${GAPL} gap`, color: (v) => v <= 0 ? colorOf(LB) : colorOf(LA) });
+    divBars($('loo-chart'), items, { L: 200, label: 'Leave-one-benchmark-out gap changes', unit: `change in ${GAPL} gap`, color: (v) => v <= 0 ? CB : CA });
     const sp = D.loo.find((r) => r.b === 'SpireClimb'), sb = BENCH['SpireClimb'];
     const score = (m) => { const o = sb && sb.obs.find(([mm]) => mm === m); return o ? (o[1] * 100).toFixed(1) + '%' : null; };
     const top = sb ? sb.obs[0] : null;
     $('spire-note').textContent = sp ? `Removing SpireClimb from Epoch's set moves the gap by ${sgn(sp.d)} points, the largest single change. ` +
       `${LA} has ${score(LA) ? 'a SpireClimb score of ' + score(LA) : 'no SpireClimb score'}; ${LB} scores ${score(LB) || 'nothing'}` +
-      (top ? `, against ${(top[1] * 100).toFixed(1)}% for ${top[0]}` : '') + '. Epoch notes that these games may be training targets for labs.' : '';
+      (top && top[0] !== LA && top[0] !== LB ? `, against ${(top[1] * 100).toFixed(1)}% for ${top[0]}` : '') + '. Epoch notes that these games may be training targets for labs.' : '';
   }
   TABLES.loo = (box) => makeTable(box, [
     { l: 'Benchmark removed', f: (r) => r.b },
@@ -945,14 +948,15 @@
   // ---------------------------------------------------------------- what's new since the previous snapshot
   function renderFresh() {
     const rows = D.fresh.filter((r) => passes(r.m));
-    $('new-sub').textContent = `${D.fresh.length} models joined Epoch's data between ${D.prevSnapshot} and ${D.snapshot}. Rank is the model's place in the CCI (S4) among all ${D.leaderboard.length} models.`;
+    const prov = D.fresh.filter((r) => r.prov).map((r) => r.m);
+    $('new-sub').textContent = `${D.fresh.length} models are new since ${D.prevSnapshot}. ${prov.length ? `${prov.join(', ')} are provisional: Epoch has not scored them yet. ` : ''}Rank is the model's place in the CCI (S4) among all ${D.leaderboard.length} models.`;
     if (!rows.length) { emptyIn($('new-table')); } else {
       makeTable($('new-table'), [
         { l: 'Rank', num: true, f: (r) => String(r.rank) },
         { l: 'Model', f: (r) => r.m, sw: (r) => colorOf(r.m) },
         { l: 'Organization', f: (r) => r.org, cls: () => 'dim' },
         { l: 'Released', f: (r) => r.date || '—', cls: () => 'dim' },
-        { l: 'Epoch', num: true, f: (r) => fmt(r.official) },
+        { l: 'Epoch', num: true, f: (r) => (r.prov ? 'not yet' : fmt(r.official)) },
         { l: 'CCI (S4)', num: true, f: (r) => fmt(r.S4) },
         { l: 'Benchmarks', num: true, f: (r) => String(r.n) },
       ], rows, { rowClick: (r) => openProfile(r.m) });

@@ -1,0 +1,19 @@
+model,benchmark,performance,source
+Claude Opus 5.6,Chess Puzzles,0.7896,"Epoch raw run, mapped to ECI performance"
+Claude Sonnet 5.6,Chess Puzzles,0.5476,"Epoch raw run, mapped to ECI performance"
+Claude Opus 5.6,OTIS Mock AIME 2024-2025,1.0,"Epoch raw run, mapped to ECI performance"
+Claude Sonnet 5.6,OTIS Mock AIME 2024-2025,1.0,"Epoch raw run, mapped to ECI performance"
+Claude Opus 5.6,Mystery Game Puzzles,0.978,"Epoch raw run, mapped to ECI performance"
+Claude Sonnet 5.6,Mystery Game Puzzles,0.8458,"Epoch raw run, mapped to ECI performance"
+Claude Opus 5.6,SimpleQA Verified,0.891,"Epoch raw run, mapped to ECI performance"
+Claude Sonnet 5.6,SimpleQA Verified,0.724,"Epoch raw run, mapped to ECI performance"
+Claude Opus 5.6,Furniture Assembly,0.9167,"Epoch raw run, mapped to ECI performance"
+Claude Sonnet 5.6,Furniture Assembly,0.8214,"Epoch raw run, mapped to ECI performance"
+Claude Opus 5.6,ARC-AGI,1.0,"ARC Prize leaderboard, divided by 0.985 like Epoch"
+Claude Opus 5.6,ARC-AGI-2,0.9685,"ARC Prize leaderboard, divided by 0.985 like Epoch"
+Claude Sonnet 5.6,ARC-AGI,0.9898,"ARC Prize leaderboard, divided by 0.985 like Epoch"
+Claude Sonnet 5.6,ARC-AGI-2,0.935,"ARC Prize leaderboard, divided by 0.985 like Epoch"
+Claude Opus 5.6,CritPt v2,0.8314,Artificial Analysis CritPt v2
+Claude Sonnet 5.6,CritPt v2,0.8057,Artificial Analysis CritPt v2
+Gemini Helium,CritPt v2,0.7886,Artificial Analysis CritPt v2
+Gemini Helium,FrontierSWE,0.552,frontierswe.com (mean@5)

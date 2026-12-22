@@ -1,0 +1,29 @@
+model_epoch_name,score_percent
+Gemini 4 Neon,87.2
+GPT-6.2 Sol,84.0
+Claude Fable 5.2,83.2
+GPT-5.6 Sol,83.2
+GPT-6 Astra,81.6
+GPT-6.3 Astra,80.0
+GPT-6.2 Astra,80.0
+Gemini 4 Carbon,80.0
+Claude Opus 5.5,80.0
+GPT-6.1 Sol,79.2
+Claude Sonnet 5.5,76.8
+Gemini 4 Argon,74.4
+Claude Fable 5.1,71.2
+Kimi K3.1 Pro,60.8
+Muse Wonder,59.2
+Grok 4.7,57.6
+Gemini 3.8 Flash,56.8
+Muse Ember,53.6
+Muse Spark 1.3,53.6
+Tencent Hy4,51.2
+Qwen 3.8 Max,48.0
+Amazon Ergo,41.6
+DeepSeek V4.1 Flash 1017,38.4
+Beam 1.0,37.6
+Kimi K3,36.8
+GLM-5.4,21.6
+GLM-5.3,20.8
+Mistral Large 4,20.0

@@ -1,6 +1,12 @@
 model_epoch_name,score_percent
+Claude Opus 5.6,82.2
+GPT-6.3 Astra,75.5
 Claude Fable 5.2,64.9
+Claude Sonnet 5.6,59.6
+GPT-6.2 Sol,53.2
+Gemini 4 Neon,44.2
 Claude Opus 5.5,39.4
+Claude Sonnet 5.5,37.6
 Gemini 4 Argon,34.2
 GPT-6 Astra,29.8
 Claude Fable 5.1,27.6

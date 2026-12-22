@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Current Capabilities Index (CCI): the Epoch Capabilities Index re-fit on current benchmarks</title>
-<meta name="description" content="An independent re-fit of the Epoch Capabilities Index with current benchmark versions and eight newer frontier benchmarks. Snapshot 2026-12-17.">
+<meta name="description" content="An independent re-fit of the Epoch Capabilities Index with current benchmark versions and eight newer frontier benchmarks. Snapshot 2026-12-22.">
 <link rel="stylesheet" href="styles.css?v=18">
 </head>
 <body>
 <header class="topbar">
   <div class="topbar-inner">
-    <a class="brand" href="#top" title="Current Capabilities Index · snapshot 2026-12-17">CCI<span>Current Capabilities Index</span></a>
+    <a class="brand" href="#top" title="Current Capabilities Index · snapshot 2026-12-22">CCI<span>Current Capabilities Index</span></a>
     <button class="icon-btn nav-btn" id="nav-btn" type="button" aria-expanded="false" aria-controls="site-nav">Sections</button>
     <nav id="site-nav" aria-label="Sections">
       <a href="#leaderboard">Leaderboard</a>
       <a href="#uncertainty">Uncertainty</a>
       <a href="#sensitivity">Sensitivity</a>
-      <a href="#epoch-gap">Why Epoch differs</a>
+      <a href="#epoch-gap">Why the gap</a>
       <a href="#benchmarks">Benchmarks</a>
       <a href="#trend">Trend</a>
       <a href="#all-models">All models</a>
@@ -58,20 +58,20 @@
   <!-- ============ HERO ============ -->
   <section class="hero">
     <div class="eyebrow">Current Capabilities Index (CCI) · independent re-fit · not affiliated with Epoch AI</div>
-    <h1>GPT-6.3 Astra takes #1, but current benchmarks cut its lead to about a point</h1>
-    <p class="lede">The Current Capabilities Index (CCI) is the Epoch Capabilities Index (ECI) re-fit on Epoch's own data, on the same scale. Outdated benchmark versions are replaced with current ones and eight newer frontier benchmarks are added. In the 2026-12-17 snapshot, Epoch puts GPT-6.3 Astra 3.0 points ahead of Claude Fable 5.2. On the updated set (S4) the lead is 1.2 points, and Astra holds #1 in 93% of bootstrap resamples. Gemini 4 Neon debuts tied with GPT-6.2 Astra for #3.</p>
+    <h1>GPT-Ada takes #1, with Claude Opus 5.6 about a point behind</h1>
+    <p class="lede">The Current Capabilities Index (CCI) is the Epoch Capabilities Index (ECI) re-fit on Epoch's own data, on the same scale. Outdated benchmark versions are replaced with current ones and eight newer frontier benchmarks are added. In the 2026-12-22 snapshot, GPT-Ada, an invitation-only OpenAI preview, leads the updated set (S4) with 174.6 and holds #1 in 96% of bootstrap resamples. Claude Opus 5.6 debuts at #2 with 173.6 and Gemini Helium at #13 with 166.2. Both scores are provisional, because Epoch has not rated these models yet.</p>
     <div class="tiles" id="tiles"></div>
     <div class="hero-actions">
-      <button class="btn primary" type="button" data-compare="GPT-6.3 Astra|Claude Fable 5.2">Compare GPT-6.3 Astra and Fable 5.2</button>
-      <button class="btn" type="button" data-profile="GPT-6.3 Astra">Open the GPT-6.3 Astra profile</button>
+      <button class="btn primary" type="button" data-compare="GPT-Ada|Claude Opus 5.6">Compare GPT-Ada and Opus 5.6</button>
+      <button class="btn" type="button" data-profile="Gemini Helium">Open the Gemini Helium profile</button>
       <span class="hint">Click any model in any chart to open its profile.</span>
     </div>
   </section>
 
   <!-- ============ WHAT'S NEW ============ -->
   <section id="whats-new">
-    <h2>What changed since 2026-11-18</h2>
-    <p class="section-intro">This snapshot uses Epoch's data as of 2026-12-17, which adds new models, two new benchmarks (CritPt v2 and MazeBench) and Epoch's own refit of every official score.</p>
+    <h2>What changed since 2026-12-17</h2>
+    <p class="section-intro">This snapshot uses Epoch's data as of 2026-12-22, which adds GPT-Ada and 16 other models, GPT-6.3 Astra's missing scores and Epoch's own refit of every official score. We also add three models that Epoch has not scored yet: Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium.</p>
     <div class="card">
       <div class="card-head">
         <div class="titles">
@@ -86,7 +86,7 @@
         <div class="card-head">
           <div class="titles">
             <h3>Top models, then and now</h3>
-            <p class="sub">CCI (S4) on 2026-11-18 and today. Much of the drop comes from Epoch's own refit, which lowered these models' official scores by 0.5 to 3.6 points. GPT-6.2 Sol also went from 6 benchmarks to 27.</p>
+            <p class="sub">CCI (S4) on 2026-12-17 and today, for models in both snapshots. Most of the change comes from Epoch's own refit. GPT-6.2 Sol and Gemini 4 Neon also gained RoboDojo Sim scores.</p>
           </div>
         </div>
         <div class="table-wrap" id="moved-table"></div>
@@ -95,14 +95,15 @@
         <div class="card-head">
           <div class="titles">
             <h3>Benchmark tables updated</h3>
-            <p class="sub">Every added benchmark was re-read on 2026-12-17. The raw pages are kept in the archive.</p>
+            <p class="sub">Every added benchmark was re-read on 2026-12-22, except BenchCAD 2.1 and RoboDojo Sim, which only appear in launch posts.</p>
           </div>
         </div>
         <ul class="changes">
-          <li><strong>AA-3D v2</strong> and <strong>Chartography v1.1</strong> replace v1.0. Both boards were re-run, so the old scores are dropped, not mixed in.</li>
-          <li><strong>FrontierCode 2.0</strong> now uses Cognition's rescored board for every model. The 11-18 table mixed the old scale with GPT-6.2's new-scale launch numbers.</li>
-          <li><strong>Terminal-Bench 4.1</strong> and <strong>MathArena</strong> fully refreshed; MathArena re-estimates all its scores as it adds models.</li>
-          <li><strong>ARC-AGI-3</strong>, <strong>HLE-Diamond</strong>, <strong>MKA</strong> and <strong>Riemann-bench</strong>: new models added, existing scores unchanged.</li>
+          <li><strong>FrontierCode 2.0</strong>, <strong>HLE-Diamond</strong> and <strong>MKA</strong>: Opus 5.6, Sonnet 5.6 and Gemini Helium added. Opus 5.6 is now #1 on FrontierCode (57.6%) and MKA (57.5%).</li>
+          <li><strong>ARC-AGI-3</strong>: Opus 5.6 (86.6%, the new best) and Sonnet 5.6 (70.7%) added.</li>
+          <li><strong>Terminal-Bench 4.1</strong>, <strong>Chartography</strong> and <strong>Riemann-bench</strong>: Gemini Helium added.</li>
+          <li><strong>RoboDojo Sim</strong> and <strong>BenchCAD 2.1</strong>: rows from Anthropic's Opus 5.6 launch table added.</li>
+          <li><strong>MathArena</strong>: fully refreshed, because it re-estimates all its scores as it adds models. <strong>AA-3D v2</strong>: no change.</li>
         </ul>
       </div>
     </div>
@@ -111,7 +112,7 @@
   <!-- ============ LEADERBOARD ============ -->
   <section id="leaderboard">
     <h2>Leaderboard</h2>
-    <p class="section-intro">Scores for the 24 tracked frontier models, on the ECI scale (Claude 3.5 Sonnet = 130, GPT-5 = 150). Each scenario is reported relative to Epoch's official score, so the dot shows how far our benchmark changes move a model from where Epoch places it.</p>
+    <p class="section-intro">Scores for the 28 tracked frontier models, on the ECI scale (Claude 3.5 Sonnet = 130, GPT-5 = 150). Each scenario is reported relative to Epoch's official score, so the dot shows how far our benchmark changes move a model from where Epoch places it.</p>
     <div class="card">
       <div class="card-head">
         <div class="titles">
@@ -126,7 +127,7 @@
       <div class="legend" id="lb-legend"></div>
       <div class="chart" id="lb-chart"></div>
       <div class="table-wrap" id="lb-table" hidden></div>
-      <p class="note">GPT-6.3 Astra has 11 benchmarks in Epoch's set and 21 in S4; Fable 5.2 has 24 and 34. Epoch's official score for Astra therefore rests on fewer results.</p>
+      <p class="note">"Provisional" models have no official Epoch score yet, so their CCI is our raw fit plus the average frontier offset. It rests on 13 benchmarks for Claude Opus 5.6 and Sonnet 5.6 and 8 for Gemini Helium, and none of them has a SpireClimb score, so expect these numbers to move. GPT-Ada has 11 benchmarks, all from Epoch's set. Fable 5.2 has 34.</p>
     </div>
   </section>
 
@@ -150,7 +151,7 @@
         <div class="card-head">
           <div class="titles">
             <h3>Probability of each rank</h3>
-            <p class="sub">Share of resamples in which a model lands at each rank, counted among the 24 tracked models.</p>
+            <p class="sub">Share of resamples in which a model lands at each rank, counted among the 28 tracked models.</p>
           </div>
         </div>
         <div class="chart" id="rank-chart"></div>
@@ -170,12 +171,12 @@
   <!-- ============ SENSITIVITY ============ -->
   <section id="sensitivity">
     <h2>The lead across every variant</h2>
-    <p class="section-intro">The GPT-6.3 Astra − Fable 5.2 gap under every benchmark set we tried. Replications on Epoch's own set are raw fits; the other rows are adjusted relative to Epoch. Astra stays ahead in every variant, but the current benchmark sets cut its lead from about 3 points to about 1.</p>
+    <p class="section-intro">The GPT-Ada − GPT-6.3 Astra gap under every benchmark set we tried. These are the top two models that Epoch itself has scored; Claude Opus 5.6 has no Epoch score to compare against yet. Replications on Epoch's own set are raw fits; the other rows are adjusted relative to Epoch. GPT-Ada stays ahead in every variant, by 2.3 to 5.4 points.</p>
     <div class="card">
       <div class="card-head">
         <div class="titles">
-          <h3>GPT-6.3 Astra minus Fable 5.2, ECI points</h3>
-          <p class="sub">To the right, GPT-6.3 Astra is ahead. To the left, Fable 5.2 is ahead.</p>
+          <h3>GPT-Ada minus GPT-6.3 Astra, ECI points</h3>
+          <p class="sub">To the right, GPT-Ada is ahead. To the left, GPT-6.3 Astra is ahead.</p>
         </div>
         <button class="table-toggle" data-for="gap" type="button">Show table</button>
       </div>
@@ -196,8 +197,8 @@
 
   <!-- ============ WHY EPOCH DIFFERS ============ -->
   <section id="epoch-gap">
-    <h2>Why Epoch's lead is bigger</h2>
-    <p class="section-intro">Epoch lists GPT-6.3 Astra at 175.08 on 11 benchmarks and Fable 5.2 at 172.06 on 24. To see what drives the 3-point gap, we refit Epoch's set with each benchmark removed in turn and recorded how the Astra − Fable gap changed. Switch to S4 to run the same check on the CCI.</p>
+    <h2>What drives GPT-Ada's lead</h2>
+    <p class="section-intro">Epoch lists GPT-Ada at 177.39 on 11 benchmarks and GPT-6.3 Astra at 174.75 on 15. To see what drives the 2.6-point gap, we refit Epoch's set with each benchmark removed in turn and recorded how the gap changed. Only SpireClimb matters much, and it holds the gap down: without it, GPT-Ada's lead grows by 2 points. Switch to S4 to run the same check on the CCI.</p>
     <div class="grid-2">
       <div class="card">
         <div class="card-head">
@@ -273,7 +274,7 @@
       <div class="card-head">
         <div class="titles">
           <h3>Who has scores where</h3>
-          <p class="sub">Observed score for each tracked model on each S4 benchmark, ordered by frontier information. A blank cell means no score. Coverage differs a lot: Fable 5.2 has 34 benchmarks, GPT-6.2 Astra and Gemini 4 Neon 28, GPT-6.3 Astra 21.</p>
+          <p class="sub">Observed score for each tracked model on each S4 benchmark, ordered by frontier information. A blank cell means no score. Coverage differs a lot: Fable 5.2 has 34 benchmarks, GPT-6.3 Astra 24, Claude Opus 5.6 13, GPT-Ada 11 and Gemini Helium 8.</p>
         </div>
       </div>
       <div class="chart" id="cov-chart"></div>
@@ -319,14 +320,14 @@
       <div class="legend tl-legend" id="tl-legend"></div>
       <div class="chart tl-main" id="trend-chart"></div>
       <div class="tl-range" id="tl-range"></div>
-      <div class="tl-foot"><span id="tl-hint">Hover to focus a model, click to pin its details. Hover a lab in the legend to highlight it, click to hide it. Drag the slider, or drag the chart, to change the dates.</span><span class="spacer"></span><span>CCI · snapshot 2026-12-17</span></div>
+      <div class="tl-foot"><span id="tl-hint">Hover to focus a model, click to pin its details. Hover a lab in the legend to highlight it, click to hide it. Drag the slider, or drag the chart, to change the dates.</span><span class="spacer"></span><span>CCI · snapshot 2026-12-22</span></div>
       <div class="table-wrap" id="trend-table" hidden></div>
     </div>
   </section>
 
   <!-- ============ ALL MODELS ============ -->
   <section id="all-models">
-    <h2>All 272 models</h2>
+    <h2>All 292 models</h2>
     <p class="section-intro">Every model in the S4 fit with its official Epoch score and each scenario. Click a column header to sort, or a row to open the model's profile. The filters at the top apply here too.</p>
     <div class="card">
       <div class="table-wrap" id="all-table"></div>
@@ -372,8 +373,9 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
     <ul>
       <li>Vendor-reported and third-party scores are mixed, and effort settings differ. The best published setting is used.</li>
       <li>FrontierCode 2.0 uses Cognition's rescored board for every model, best effort setting per model.</li>
-      <li>RoboDojo Sim comes from Anthropic's internal runs: one harness, five models, none of them released after 2026-11-11.</li>
-      <li>Some new models (for example DeepSeek V4.1 Flash 1214 and MiniMax-M4) appear on leaderboards but not yet in Epoch's data, so they are left out.</li>
+      <li>RoboDojo Sim comes from Anthropic's internal runs (11 models). Anthropic notes setup differences between models in its system card.</li>
+      <li>Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium are provisional. Their rows on Epoch's benchmarks come from Epoch's published raw runs, ARC Prize, Artificial Analysis and FrontierSWE. Opus 5.6 and Sonnet 5.6 have no Terminal-Bench 4.1 score here, because Anthropic's launch table does not match the public board on models both list.</li>
+      <li>Other new models (for example DeepSeek V4.1 Flash 1214 and MiniMax-M4) appear on leaderboards but not yet in Epoch's data, so they are left out.</li>
       <li>HLE-Diamond keeps earlier values for models that Artificial Analysis no longer shows on the page; values for models still shown did not change.</li>
       <li>The bootstrap resamples benchmarks, not tasks, so its intervals reflect benchmark choice, not sampling noise.</li>
       <li>The benchmark explorer places models at their raw S4 capability, before the relative-delta adjustment, so curve and dots share one scale. Those positions can differ from the leaderboard by about half a point.</li>
@@ -384,20 +386,21 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
       <li><strong>2026-11-11:</strong> replace outdated benchmark versions and add newer frontier benchmarks (S4).</li>
       <li><strong>2026-11-18:</strong> S4 stays the standard. Saturated benchmarks stay in, because removing them leaves the ranking unchanged and thins coverage. Vals Index is not added: it is a GDP-weighted composite, overlaps with Terminal-Bench, and its legal and tax parts barely track general capability.</li>
       <li><strong>2026-12-17:</strong> refresh on Epoch's 2026-12-17 data. When a benchmark publishes a new version that re-runs its models (AA-3D v2, Chartography v1.1), the whole table is replaced rather than mixing versions. The same rule moves FrontierCode 2.0 to Cognition's rescored board.</li>
+      <li><strong>2026-12-22:</strong> refresh on Epoch's 2026-12-22 data. Major models released since the last snapshot enter as provisional before Epoch scores them, and are replaced by Epoch's rows once it does.</li>
     </ul>
   </section>
 
   <!-- ============ SOURCES ============ -->
   <section id="sources">
     <h2>Sources</h2>
-    <p class="section-intro">Base data comes from Epoch AI (<a href="https://epoch.ai/data/eci_scores.csv">eci_scores.csv</a>, <a href="https://epoch.ai/data/eci_benchmarks.csv">eci_benchmarks.csv</a>, <a href="https://epoch.ai/eci">ECI leaderboard</a>), accessed 2026-12-17 for this snapshot (earlier snapshots: 2026-11-11, 2026-11-17, 2026-11-18). The benchmarks added on top are listed below. The archive keeps a local capture of every page.</p>
+    <p class="section-intro">Base data comes from Epoch AI (<a href="https://epoch.ai/data/eci_scores.csv">eci_scores.csv</a>, <a href="https://epoch.ai/data/eci_benchmarks.csv">eci_benchmarks.csv</a>, <a href="https://epoch.ai/eci">ECI leaderboard</a>), accessed 2026-12-22 for this snapshot (earlier snapshots: 2026-11-11, 2026-11-17, 2026-11-18, 2026-12-17). The benchmarks added on top are listed below. The archive keeps a local capture of every page.</p>
     <div class="card">
       <div class="table-wrap" id="src-table"></div>
     </div>
     <div class="card">
       <h3>Downloads</h3>
       <ul class="prose" style="margin:8px 0 0;padding-left:20px">
-        <li><a href="../eci-custom-2026-11-18/results/final/leaderboard_all_models.csv">leaderboard_all_models.csv</a>: 272 models, all scenarios</li>
+        <li><a href="../eci-custom-2026-11-18/results/final/leaderboard_all_models.csv">leaderboard_all_models.csv</a>: 292 models, all scenarios</li>
         <li><a href="../eci-custom-2026-11-18/results/final/bootstrap_S4_summary.csv">bootstrap_S4_summary.csv</a> and <a href="../eci-custom-2026-11-18/results/final/bootstrap_S5_summary.csv">bootstrap_S5_summary.csv</a></li>
         <li><a href="../eci-custom-2026-11-18/data/external/INDEX.csv">data/external/INDEX.csv</a>: every hand-collected benchmark table</li>
         <li><a href="data.js">data.js</a>: everything this page draws, generated by <code>build_data.py</code></li>
@@ -406,14 +409,14 @@ bias     = <span id="m-bias"></span>   (MAE <span id="m-mae"></span>, models wit
   </section>
 </main>
 
-<footer>Current Capabilities Index (CCI) · snapshot 2026-12-17 · built from the <code>eci-custom-2026-11-18</code> archive · not affiliated with Epoch AI</footer>
+<footer>Current Capabilities Index (CCI) · snapshot 2026-12-22 · built from the <code>eci-custom-2026-11-18</code> archive · not affiliated with Epoch AI</footer>
 
 <div id="tip" role="tooltip"></div>
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" hidden></aside>
 <!-- bump ?v= after editing so browsers don't keep a stale copy -->
-<script src="data.js?v=4"></script>
-<script src="app.js?v=15"></script>
+<script src="data.js?v=5"></script>
+<script src="app.js?v=16"></script>
 <script src="filters.js?v=15"></script>
 <script src="timeline.js?v=11"></script>
 <script src="profile.js?v=10"></script>

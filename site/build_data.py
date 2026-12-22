@@ -1,4 +1,4 @@
-"""Build site/data.js from the ECI archive (eci-custom-2026-11-18), current snapshot 2026-12-17 (code/run8.py).
+"""Build site/data.js from the ECI archive (eci-custom-2026-11-18), current snapshot 2026-12-22 (code/run9.py).
 
 Reads the archived results as-is and runs one extra S4 fit to expose per-benchmark
 difficulty / slope / frontier information for the charts. Nothing in the archive is modified.
@@ -15,9 +15,9 @@ sys.path.insert(0, CODE)
 
 import numpy as np
 from fit import fit, anchor
-import run8 as R
+import run9 as R
 
-SNAP, PREV = '2026-12-17', '2026-11-18'
+SNAP, PREV = '2026-12-22', '2026-12-17'
 RES = os.path.join(ARCH, 'results')
 EP = os.path.join(ARCH, 'data', 'epoch_' + SNAP)
 EP_PREV = os.path.join(ARCH, 'data', 'epoch_' + PREV)
@@ -52,15 +52,18 @@ for r in csv.DictReader(open(os.path.join(EP, 'eci_scores.csv'))):
     mm = meta[r['Model']]
     epoch.append(dict(m=r['Model'], eci=float(r['eci']), date=r['date'], org=org, lo=mm['lo'], hi=mm['hi'],
                       access=mm['access'], detail=mm['detail'], country=mm['country']))
+# provisional models: in the CCI, but not scored by Epoch yet
+for m, v in R.PROV.items():
+    meta[m] = dict(v, lo=None, hi=None)
 
 
 def org_of(m):
     return meta.get(m, {}).get('org', 'Unknown')
 
 
-# ---------- headline + sensitivity (results/original/res8.json) ----------
-res = jload('original/res8.json')
-prev = jload('original/res6.json')   # 2026-11-18 headline, for the "what changed" view
+# ---------- headline + sensitivity (results/original/res9.json) ----------
+res = jload('original/res9.json')
+prev = jload('original/res8.json')   # 2026-12-17 headline, for the "what changed" view
 
 print('fitting S4 (parameters) ...', flush=True)
 Cd, x, models, benches = fit(R.S4, lam=0.01)
@@ -76,7 +79,7 @@ def boot(name):
     A = []
     keys = None
     for seed in (1, 2, 3, 4):
-        d = jload(f'original/boot8_{name}_{seed}.json')
+        d = jload(f'original/boot9_{name}_{seed}.json')
         keys = d['keys']
         A += d['A']
     return keys, A
@@ -87,14 +90,14 @@ _, b5 = boot('S5')
 
 from collections import Counter
 cnt = Counter(m for m, _, _ in R.S4)
-cntO = Counter(m for m, _, _ in R.O)
+cntO = Counter(m for m, _, _ in R.O_prov)
 
 tracked = []
 for i, k in enumerate(R.KEYS):
     col4 = [row[i] for row in b4 if row[i] is not None and not math.isnan(row[i])]
     col5 = [row[i] for row in b5 if row[i] is not None and not math.isnan(row[i])]
     tracked.append(dict(
-        m=k, org=org_of(k), date=meta.get(k, {}).get('date'),
+        m=k, org=org_of(k), date=meta.get(k, {}).get('date'), prov=k in R.PROV,
         official=res['official'].get(k), lo=meta.get(k, {}).get('lo'), hi=meta.get(k, {}).get('hi'),
         S2=res['S2'].get(k), S4=res['S4'].get(k), S5=res['S5'].get(k), S6=res['S6'].get(k),
         noSpire=res['S4_noSpire'].get(k), n=cnt[k], nO=cntO[k], prevS4=prev['S4'].get(k),
@@ -156,7 +159,7 @@ cap = {m: round(v, 3) for m, v in E4.items()}
 # ---------- leave-one-out (Epoch's set and S4), Epoch-set replications ----------
 loo = {'O': [], 'S4': []}
 loo_base = {}
-for line in open(os.path.join(RES, 'original', 'loo8.txt')):
+for line in open(os.path.join(RES, 'original', 'loo9.txt')):
     mm = re.match(r'\s+(O|S4) drop (.+?)\s+gap change ([+-][\d.]+)', line)
     if mm:
         loo[mm.group(1)].append(dict(b=mm.group(2), d=float(mm.group(3))))
@@ -164,14 +167,14 @@ for line in open(os.path.join(RES, 'original', 'loo8.txt')):
     if mb:
         loo_base[mb.group(1)] = float(mb.group(2))
 LA, LB = R.LEAD
-repl = [dict(name=k, a=v.get(LA), b=v.get(LB)) for k, v in jload('original/repl8.json').items()]
+repl = [dict(name=k, a=v.get(LA), b=v.get(LB)) for k, v in jload('original/repl9.json').items()]
 
 # ---------- full leaderboard ----------
 lb = []
 for r in csv.DictReader(open(os.path.join(RES, 'final', 'leaderboard_all_models.csv'))):
     f = lambda c: float(r[c]) if r[c] else None
     mm = meta.get(r['model'], {})
-    lb.append(dict(rank=int(r['rank_S4']), m=r['model'], org=org_of(r['model']), date=mm.get('date'),
+    lb.append(dict(rank=int(r['rank_S4']), m=r['model'], org=org_of(r['model']), date=mm.get('date'), prov=r['model'] in R.PROV,
                    access=mm.get('access', 'Other'), detail=mm.get('detail', 'Unknown'), country=mm.get('country', 'Unknown'),
                    official=f('epoch_official_eci_' + SNAP), S2=f('S2'), S4=f('S4_headline'),
                    S5=f('S5_drop_saturated'), S6=f('S6_drop_near_saturated'), noSpire=f('S4_minus_SpireClimb')))
@@ -180,7 +183,7 @@ for r in csv.DictReader(open(os.path.join(RES, 'final', 'leaderboard_all_models.
 prev_models = {r['Model'] for r in csv.DictReader(open(os.path.join(EP_PREV, 'eci_scores.csv'))) if r['eci']}
 LBM = {r['m']: r for r in lb}
 fresh = [dict(m=m, org=org_of(m), date=meta[m]['date'], official=LBM[m]['official'], S4=LBM[m]['S4'], rank=LBM[m]['rank'],
-              n=cnt[m]) for m in meta if m not in prev_models and m in LBM]
+              n=cnt[m], prov=m in R.PROV) for m in meta if m not in prev_models and m in LBM]
 fresh.sort(key=lambda d: d['rank'])
 
 # ---------- external sources index ----------

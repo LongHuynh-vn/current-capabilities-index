@@ -1,0 +1,21 @@
+model_epoch_name,score_percent,win_prob_vs_gpt6_luna_percent
+GPT-6.3 Astra,1360,88.818
+GPT-6.2 Sol,1281,83.446
+Gemini 4 Neon,1219,77.914
+Claude Fable 5.2,1208,76.805
+Gemini 4 Carbon,1174,73.138
+Gemini 4 Hydrogen,1119,66.486
+Claude Opus 5.5,1115,65.971
+Kimi K3.1 Pro,1114,65.841
+Claude Sonnet 5.5,1110,65.322
+Muse Ember 1.1,1101,64.139
+Muse Spark 1.3,1060,58.55
+GLM-5.4,1046,56.582
+GPT-6 Luna,1000,50.0
+Inkling 2 Small,999,49.856
+Amazon Ergo,920,38.686
+Grok 4.7,905,36.659
+Claude Haiku 5.5,891,34.809
+Mistral Large 4,887,34.288
+MiniMax-M3,683,13.886
+Nemotron 3 Ultra,498,5.266
