@@ -1,0 +1,9 @@
+model_epoch_name,score_percent,win_prob_vs_starter_code_percent
+Claude Opus 5.6,1986.6,99.66
+GPT-6.3 Astra,1793.9,98.975
+Claude Opus 5.5,1693.6,98.188
+Claude Fable 5.2,1690.3,98.154
+Gemini 4 Carbon,1648.7,97.667
+Gemini 4 Neon,1642.3,97.581
+GPT-6.2 Sol,1570.4,96.386
+Kimi K3.1 Pro,1250.7,80.894

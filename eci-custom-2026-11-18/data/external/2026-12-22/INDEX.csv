@@ -1,0 +1,13 @@
+file,benchmark,n_models,source,accessed
+frontiercode_2_0.csv,FrontierCode 2.0,35,"Cognition FrontierCode leaderboard, rescored scale (best effort per model)",2026-12-22
+arc_agi_3_standard.csv,ARC-AGI-3 Standard,33,ARC Prize leaderboard (ARC-AGI-3 Standard column),2026-12-22
+terminal_bench_4_1.csv,Terminal-Bench 4.1,53,"tbench.ai leaderboard (TB 4.1, best effort per model)",2026-12-22
+hle_diamond.csv,HLE-Diamond,37,Artificial Analysis HLE-Diamond page (best variant); models no longer on the page keep their earlier values,2026-11-11 / 2026-11-17 / 2026-12-17 / 2026-12-22
+mka.csv,MKA,24,"Artificial Analysis MKA page (mkaClimbWsr, best variant)",2026-11-11 / 2026-12-22
+aa_3d_v2__elo.csv,AA-3D v2 (Elo),20,Artificial Analysis AA-3D v2.0 leaderboard; converted to win-prob vs GPT-6 Luna (Elo 1000),2026-12-22
+chartography_v1_1.csv,Chartography v1.1,40,Surge AI Chartography v1.1 leaderboard,2026-12-22
+robodojo_sim.csv,RoboDojo Sim,11,"Anthropic Claude Fable 5.2 and Opus 5.6 / Sonnet 5.6 launch pages (RoboDojo Sim, run internally by Anthropic)",2026-11-11 / 2026-12-22
+riemann_bench.csv,Riemann-bench,30,Surge AI Riemann-bench leaderboard,2026-12-22
+matharena.csv,MathArena,54,"MathArena models page, expected performance (best variant per model, >= 17%)",2026-12-22
+benchcad_2_1.csv,BenchCAD 2.1,11,"OpenAI GPT-6.2 launch page chart ""BenchCAD 2.1 Core"" (max); Sonnet 5.5 / Fable 5.1 / Haiku 5.5 from Claude Fable 5.2 system card sec. 8.13.2 (with tools); Opus 5.6 / Sonnet 5.6 from their launch page (with tools)",2026-11-17 / 2026-12-22
+provisional_epoch_set_rows.csv,"Epoch-set benchmark rows for models Epoch has not scored yet (Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium)",3,"Epoch benchmark_data.zip, ARC Prize, Artificial Analysis, FrontierSWE",2026-12-22

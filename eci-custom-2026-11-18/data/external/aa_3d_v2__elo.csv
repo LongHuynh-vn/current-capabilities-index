@@ -1,6 +1,8 @@
 model_epoch_name,score_percent,win_prob_vs_gpt6_luna_percent
 GPT-6.3 Astra,1360,88.818
 GPT-6.2 Sol,1281,83.446
+Claude Sonnet 5.6,1259,81.622
+Claude Opus 5.6,1246,80.472
 Gemini 4 Neon,1219,77.914
 Claude Fable 5.2,1208,76.805
 Gemini 4 Carbon,1174,73.138

@@ -1,6 +1,6 @@
 # Custom ECI (Epoch Capabilities Index re-fit with newer benchmarks)
 
-Current snapshot: **2026-12-22** (first snapshot 2026-11-18; the folder keeps its original name). This is an archive of everything used to recompute an ECI-style capability index, published as the Current Capabilities Index (CCI):
+Current snapshot: **2026-12-25** (first snapshot 2026-11-18; the folder keeps its original name). This is an archive of everything used to recompute an ECI-style capability index, published as the Current Capabilities Index (CCI):
 - the data
 - the code
 - the formulas
@@ -8,22 +8,22 @@ Current snapshot: **2026-12-22** (first snapshot 2026-11-18; the folder keeps it
 
 It runs on Epoch's official dataset, then swaps outdated benchmark versions for current ones and adds newer frontier benchmarks.
 
-## Headline (S4, the agreed standard), 2026-12-22
+## Headline (S4, the agreed standard), 2026-12-25
 
 | # | Model | Epoch official | S4 | P(rank) |
 |---|---|---|---|---|
-| 1 | Claude Opus 5.6 (provisional) | — | **173.61** | 1.00 |
-| 2 | GPT-6.3 Astra | 174.75 | **171.49** | 0.84 |
-| 3 | Claude Fable 5.2 | 172.11 | **170.41** | 0.84 |
-| 4 | Claude Sonnet 5.6 (provisional) | — | **169.28** | 0.76 |
-| 5 | GPT-6.2 Astra | 171.07 | 169.02 | 0.79 |
-| 6 | Gemini 4 Neon | 170.90 | 168.46 | 0.56 |
-| 12 | Gemini Helium (provisional) | — | 166.21 | |
-| not ranked | GPT-Ada (invitation only) | 177.39 | 174.63 | |
+| 1 | GPT-6.3 Astra | 174.66 | **171.39** | 0.74 |
+| 2 | Claude Opus 5.6 | 174.70 | **170.54** | 0.55 |
+| 3 | Claude Fable 5.2 | 172.09 | **170.44** | 0.57 |
+| 4 | GPT-6.2 Astra | 171.04 | **169.06** | 0.75 |
+| 5 | Claude Sonnet 5.6 | 168.94 | 168.74 | 0.56 |
+| 6 | Gemini 4 Neon | 170.89 | 168.50 | 0.39 |
+| 14 | Gemini Helium | 166.72 | 165.88 | |
+| not ranked | GPT-Ada (invitation only) | 177.25 | 174.49 | |
 
-Ranks count public models only. Provisional models have no official Epoch score yet; their S4 is the raw fit plus the mean frontier offset. See `RESULTS.md`.
+Ranks count public models only. See `RESULTS.md`.
 
-Earlier headlines are kept in `RESULTS.md`: 2026-12-17 (GPT-6.3 Astra 171.87, Fable 5.2 170.65; `run8.py`) and 2026-11-18 (Fable 5.2 172.57, GPT-6.2 Astra 171.27; `run6.py`).
+Earlier headlines are kept in `RESULTS.md`: 2026-12-22 (Opus 5.6 173.61 provisional, GPT-6.3 Astra 171.49; `run9.py`), 2026-12-17 (GPT-6.3 Astra 171.87, Fable 5.2 170.65; `run8.py`) and 2026-11-18 (Fable 5.2 172.57, GPT-6.2 Astra 171.27; `run6.py`).
 
 ## Contents
 
@@ -50,8 +50,9 @@ code/
   s6.py             2026-11-18: S6 sensitivity
   run7.py           2026-11-18: Vals Index / components / RSI Index tests + correlations
   run8.py, boot8.py 2026-12-17: Epoch 2026-12-17 data + every added table re-read
-  run9.py           2026-12-22: HEADLINE. Epoch 2026-12-22 data, tables as changes to run8.py, provisional models -> O/S2/S4/S5/S6/S4-noSpire
-  boot9.py          2026-12-22: bootstrap (boot9.py S4 40 <seed>), leave-one-out (boot9.py loo), Epoch-set variants (boot9.py repl)
+  run9.py, boot9.py 2026-12-22: Epoch 2026-12-22 data, tables as changes to run8.py, provisional models
+  run10.py          2026-12-25: HEADLINE. Epoch 2026-12-25 data, tables as changes to run9.py, + DeepRSI v1.1 -> O/S2/S4/S5/S6/S4-noSpire/S4-noRSI
+  boot10.py         2026-12-25: bootstrap (boot10.py S4 40 <seed>), leave-one-out (boot10.py loo), Epoch-set variants (boot10.py repl)
   export_tables.py  writes data/external/*.csv and results/final/*.csv for the current snapshot
 
 data/
@@ -60,8 +61,9 @@ data/
   epoch_2026-11-18/   eci_bench.csv, eci_scores.csv (official, incl. GPT-6.2 Astra 174.17), benchmark_data.zip, scores_raw.txt
   epoch_2026-12-17/   eci_bench.csv (= eci_benchmarks.csv), eci_scores.csv: 272 models, 59 benchmarks (adds CritPt v2, MazeBench)
   epoch_2026-12-22/   same two files: 289 models, 59 benchmarks; raw/ holds five Epoch run files used for Opus 5.6 and Sonnet 5.6
+  epoch_2026-12-25/   same two files: 292 models, 59 benchmarks (adds Opus 5.6, Sonnet 5.6, Gemini Helium)
   external/           current hand-collected benchmark tables as CSV + INDEX.csv (source and date per table)
-  external/2026-11-18/, external/2026-12-17/  the tables used on those dates, frozen (2026-11-18 incl. the Vals tests)
+  external/2026-11-18/, external/2026-12-17/, external/2026-12-22/  the tables used on those dates, frozen (2026-11-18 incl. the Vals tests)
 
 results/
   final/      leaderboard_all_models.csv (292 models, S2/S4/S5/S6/S4-noSpire), bootstrap_S4_summary.csv, bootstrap_S5_summary.csv
@@ -77,15 +79,15 @@ captures/     raw page captures and browser extracts that back the numbers (see 
 pip install -r requirements.txt
 ./reproduce.sh            # about 2-3 minutes on 4 cores; outputs in results/rerun/
 # or just the headline:
-cd code && python3 run9.py
+cd code && python3 run10.py
 ```
 
-`run9.py` and `boot9.py` use fixed seeds and reproduce `results/original/res9.json`, `loo9.txt`, `repl9.json` and `boot9_*.json` to about 0.01 points; the last digit can depend on the numpy/scipy build and thread count. `run8.py` still reproduces `res8.json`, and the 2026-11-18 scripts are unchanged.
+`run10.py` and `boot10.py` use fixed seeds and reproduce `results/original/res10.json`, `loo10.txt`, `repl10.json` and `boot10_*.json` to about 0.01 points; the last digit can depend on the numpy/scipy build and thread count. `run9.py` still reproduces `res9.json` and `run8.py` `res8.json`, and the 2026-11-18 scripts are unchanged.
 
 ## Updating later
 
 1. Download fresh `eci_scores.csv` and `eci_benchmarks.csv` from https://epoch.ai/data into a new `data/epoch_<date>/` (save the second as `eci_bench.csv`) and add a path to `paths.py`.
-2. Copy `run9.py` to a new `run<N>.py`, point it at the new folder, and re-read every table in it. Replace a table whole when its benchmark publishes a new version that re-runs models; never mix versions. Remove a model from `PROV` (and its `prov_rows`) as soon as Epoch scores it; an assert stops the run if you forget.
+2. Copy `run10.py` to a new `run<N>.py`, point it at the new folder, and re-read every table in it. Replace a table whole when its benchmark publishes a new version that re-runs models; never mix versions. Remove a model from `PROV` (and its `prov_rows`) as soon as Epoch scores it. To add new provisional models, start from the `PROV` block in `run9.py`, whose assert stops the run if Epoch already scores one of them.
 3. Run it, then the bootstrap (`boot<N>.py S4 40 <seed>` and `S5` for seeds 1–4), `loo` and `repl`; copy the outputs into `results/original/`, update `export_tables.py` and run it, then `python3 site/build_data.py`.
 
 ## Decisions log
@@ -108,3 +110,7 @@ cd code && python3 run9.py
   - Opus 5.6 and Sonnet 5.6 get no Terminal-Bench 4.1 score: Anthropic's launch table does not match the public board.
   - The ranking covers public models only. Models that Epoch lists as "Limited access" (GPT-Ada) stay in the fit but are unranked, and the site hides them by default (`LIMITED` in `run9.py`).
   - The gap views compare GPT-6.3 Astra and Claude Fable 5.2, the top two public models with an official Epoch score.
+- **2026-12-25:**
+  - DeepRSI v1.1 is added to S4, measured against the board's own anchor (the starter code). Reasons and limits are in METHODOLOGY.md, section 5.
+  - Refresh on Epoch's 2026-12-25 data. Epoch's rows replace the provisional ones for Opus 5.6, Sonnet 5.6 and Gemini Helium.
+  - The gap views compare GPT-6.3 Astra and Claude Opus 5.6, now the top two public models.

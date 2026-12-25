@@ -1,12 +1,12 @@
 # Data sources
 
-Every number used in a fit comes from one of the sources below. "Accessed" dates are UTC. Pages were read in a browser or saved as served. Where possible, the raw page or extracted values are saved under `captures/`. The cleaned tables actually fed to the fits are in `data/external/` (see `data/external/INDEX.csv`; earlier tables are in `data/external/2026-12-17/` and `data/external/2026-11-18/`). The authoritative copies are the Python dicts in `code/run9.py` (current, written as changes to `run8.py`), `code/run8.py` (2026-12-17) and `code/run2.py`, `run3.py`, `run4.py`, `run6.py` and `run7.py` (2026-11-18).
+Every number used in a fit comes from one of the sources below. "Accessed" dates are UTC. Pages were read in a browser or saved as served. Where possible, the raw page or extracted values are saved under `captures/`. The cleaned tables actually fed to the fits are in `data/external/` (see `data/external/INDEX.csv`; earlier tables are in `data/external/2026-12-22/`, `data/external/2026-12-17/` and `data/external/2026-11-18/`). The authoritative copies are the Python dicts in `code/run10.py` (current, written as changes to `run9.py`), `code/run9.py` (2026-12-22, written as changes to `run8.py`), `code/run8.py` (2026-12-17) and `code/run2.py`, `run3.py`, `run4.py`, `run6.py` and `run7.py` (2026-11-18).
 
 ## A. Epoch AI (base dataset and official scores)
 
 | What | URL | Accessed | Local copy |
 |---|---|---|---|
-| Official ECI per model | https://epoch.ai/data/eci_scores.csv | 2026-11-11, 2026-11-17, 2026-11-18, 2026-12-17, 2026-12-22 | `data/epoch_<date>/eci_scores.csv`, plus `data/epoch_2026-11-18/scores_raw.txt` (top ~100 rows as read in browser) |
+| Official ECI per model | https://epoch.ai/data/eci_scores.csv | 2026-11-11, 2026-11-17, 2026-11-18, 2026-12-17, 2026-12-22, 2026-12-25 | `data/epoch_<date>/eci_scores.csv`, plus `data/epoch_2026-11-18/scores_raw.txt` (top ~100 rows as read in browser) |
 | Benchmark performance rows used by ECI | https://epoch.ai/data/eci_benchmarks.csv | same | `data/epoch_<date>/eci_bench.csv` |
 | Raw Benchmarking Hub data (per-run scores, `*_external.csv`, metadata) | `benchmark_data.zip` from https://epoch.ai/data | 2026-11-17, 2026-11-18, 2026-12-22 | `data/epoch_2026-11-17/bd/`, `data/epoch_2026-11-18/benchmark_data.zip`, `data/epoch_2026-12-22/raw/` (the five files used) |
 | ECI leaderboard page | https://epoch.ai/eci | 2026-11-11, 2026-11-18 | `captures/2026-11-11_leaderboards/epoch_eci_page.html`, `captures/2026-11-18_browser_extracts/epoch_eci_leaderboard.txt` |
@@ -15,12 +15,23 @@ Every number used in a fit comes from one of the sources below. "Accessed" dates
 | ECI documentation | https://epoch.ai/data/eci-documentation | reference | — |
 
 **Snapshot relationships**
+- The 2026-12-25 data adds 31 rows to the 2026-12-22 data, removes none and changes none. It adds 3 models (Claude Opus 5.6, Claude Sonnet 5.6, Gemini Helium: 27 rows) and one new score each for Mistral 5 Flash Preview, Mistral 5 Nano Preview, Muse Glimmer 1.5 and Claude Opus 4.5. Epoch refit its official scores; the top models moved by 0.14 or less.
 - The 2026-12-22 data adds 111 rows to the 2026-12-17 data and removes none. It adds 17 models and no benchmarks. Epoch divided every ARC-AGI-1/-2 score by 0.985 and changed one other value (Fable 5 on Remote Labor Index), and refit every official score.
 - The 2026-12-17 data adds 265 rows to the 2026-11-18 data, removes 1 (Kimi K3 on MirrorCode) and changes 8 values. It adds 15 models and 2 benchmarks (CritPt v2, 57 rows; MazeBench, 25 rows). Epoch refit every official score, so official values moved too (for example Fable 5.2 173.50 → 172.06, GPT-6.2 Astra 174.17 → 170.54). Both CSVs were downloaded directly.
 - The 2026-11-18 data equals the 2026-11-17 data plus exactly 11 new GPT-6.2 Astra rows. This was verified row by row; no other value changed.
 - The 2026-11-11 snapshot predates Epoch's Fable 5.2 and Carbon rows.
 
-## B00. Refresh of 2026-12-22 (current tables, `code/run9.py`)
+## B000. Refresh of 2026-12-25 (current tables, `code/run10.py`)
+
+Every page was saved as served on 2026-12-25 into `captures/2026-12-25_pages/` and compared with the 2026-12-22 captures by script.
+
+| Benchmark | Source | Notes |
+|---|---|---|
+| DeepRSI v1.1 | https://artificialanalysis.ai/evaluations/deeprsi (scores), https://artificialanalysis.ai/methodology/intelligence-benchmarking#deeprsi (method), https://www.deeprsi.com/blog/ (Hillclimb's original release) | `aa_deeprsi.html`. Elo at full precision from the page data. Not comparable with Hillclimb's original 15-task results. Left out because Epoch does not have them: Muse Wonder Full, MiniMax-M4, DeepSeek V4.1 Flash 1214. |
+| FrontierCode 2.0, ARC-AGI-3, Terminal-Bench 4.1, HLE-Diamond, MKA, AA-3D v2, Chartography v1.1, Riemann-bench, MathArena | same pages as in section B0 | Changes are listed in `RESULTS.md`, section 6. |
+| RoboDojo Sim, BenchCAD 2.1 | not re-read | They only appear in launch posts. |
+
+## B00. Refresh of 2026-12-22 (`code/run9.py`)
 
 Every page was saved as served on 2026-12-22 into `captures/2026-12-22_pages/` and compared with the 2026-12-17 tables by script. Apart from MathArena, no existing score changed; only new models were added.
 
@@ -30,7 +41,7 @@ Every page was saved as served on 2026-12-22 into `captures/2026-12-22_pages/` a
 | RoboDojo Sim, BenchCAD 2.1 | Anthropic Opus 5.6 / Sonnet 5.6 launch page https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6 | Models listed before have identical values, so the rows are on the same scale. |
 | Not used: Terminal-Bench 4.1 for Opus 5.6 (73.0) and Sonnet 5.6 (67.9) | same launch page | The table disagrees with tbench.ai on models both list (Opus 5.5 69.2 vs 65.8, Fable 5.2 68.0 vs 65.8, Neon 65.2 vs 61.2). |
 
-**Rows on Epoch's benchmarks for provisional models** (`data/external/provisional_epoch_set_rows.csv`):
+**Rows on Epoch's benchmarks for provisional models** (`data/external/2026-12-22/provisional_epoch_set_rows.csv`; replaced by Epoch's own rows on 2026-12-25):
 
 | Benchmark | Models | Source |
 |---|---|---|

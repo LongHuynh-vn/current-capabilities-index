@@ -360,7 +360,7 @@
 
   // ---------------------------------------------------------------- leaderboard
   const SCEN = [
-    { k: 'S4', l: 'S4 (headline)', long: 'S4: current versions + 8 new benchmarks' },
+    { k: 'S4', l: 'S4 (headline)', long: 'S4: current versions + 9 new benchmarks' },
     { k: 'S5', l: 'S5', long: 'S5: S4 without 7 saturated benchmarks' },
     { k: 'S6', l: 'S6', long: 'S6: S5 without 5 near-saturated benchmarks' },
     { k: 'S2', l: 'S2', long: 'S2: version swaps only' },
@@ -747,8 +747,9 @@
     const sp = D.loo.find((r) => r.b === 'SpireClimb'), sb = BENCH['SpireClimb'];
     const score = (m) => { const o = sb && sb.obs.find(([mm]) => mm === m); return o ? (o[1] * 100).toFixed(1) + '%' : null; };
     const top = sb ? sb.obs[0] : null;
-    $('spire-note').textContent = sp ? `Removing SpireClimb from Epoch's set moves the gap by ${sgn(sp.d)} points, the largest single change. ` +
-      `${LA} has ${score(LA) ? 'a SpireClimb score of ' + score(LA) : 'no SpireClimb score'}; ${LB} scores ${score(LB) || 'nothing'}` +
+    const largest = sp && D.loo.every((r) => Math.abs(r.d) <= Math.abs(sp.d));
+    $('spire-note').textContent = sp ? `Removing SpireClimb from Epoch's set moves the gap by ${sgn(sp.d)} points${largest ? ', the largest single change' : ''}. ` +
+      `${LA} has ${score(LA) ? 'a SpireClimb score of ' + score(LA) : 'no SpireClimb score'}; ${LB} ${score(LB) ? 'scores ' + score(LB) : 'has not been tested on it'}` +
       (top && top[0] !== LA && top[0] !== LB ? `, against ${(top[1] * 100).toFixed(1)}% for ${top[0]}` : '') + '. Epoch notes that these games may be training targets for labs.' : '';
   }
   TABLES.loo = (box) => makeTable(box, [
@@ -1098,7 +1099,7 @@
     ], [
       ['O', String(D.nbench.O), "Epoch's official dataset (reproduces Epoch)"],
       ['S2', String(D.nbench.S2), 'Outdated versions removed; FrontierCode 2.0, ARC-AGI-3, Terminal-Bench 4.1 added'],
-      ['S4 (headline)', String(D.nbench.S4), 'S2 + HLE-Diamond, MKA, AA-3D v2, Chartography v1.1, RoboDojo Sim, Riemann-bench, MathArena, BenchCAD 2.1'],
+      ['S4 (headline)', String(D.nbench.S4), 'S2 + HLE-Diamond, MKA, AA-3D v2, Chartography v1.1, RoboDojo Sim, Riemann-bench, MathArena, BenchCAD 2.1, DeepRSI v1.1'],
       ['S5', String(D.nbench.S5), 'S4 minus 7 saturated benchmarks (best frontier score 96–100%)'],
       ['S6', String(D.nbench.S6), 'S5 minus 5 near-saturated benchmarks (best frontier score ≥ ~92%)'],
       ['S4 − SpireClimb', String(D.nbench.noSpire), 'S4 without SpireClimb'],
@@ -1131,7 +1132,9 @@
     const foldable = recent.length > 0 && recent.length < all.length;
     const rows = foldable && !freshAll ? recent : all;
     const ranked = D.fresh.filter((r) => inScope(r.m)), prov = ranked.filter((r) => PROV.has(r.m)).map((r) => r.m), nRecent = ranked.filter(isRecent).length;
-    $('new-sub').textContent = `${ranked.length} ${App.filter.limited ? '' : 'public '}models are new since ${D.prevSnapshot}: ${nRecent} came out in the last ${NEW_DAYS} days, and ${ranked.length - nRecent} are older models that Epoch has only now scored. ` +
+    const nOlder = ranked.length - nRecent;
+    $('new-sub').textContent = `${ranked.length} ${App.filter.limited ? '' : 'public '}models got their first Epoch score since ${D.prevSnapshot}` +
+      (nOlder ? `: ${nRecent} came out in the last ${NEW_DAYS} days, and ${nOlder} are older. ` : '. ') +
       (prov.length ? `${andList(prov)} (†) ${prov.length > 1 ? 'are' : 'is'} provisional: Epoch has not scored ${prov.length > 1 ? 'them' : 'it'} yet. ` : '') +
       `Rank is the model's place in the CCI (S4) among ${scopeText()}.`;
     makeTable($('new-table'), [

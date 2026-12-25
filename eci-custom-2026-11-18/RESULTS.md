@@ -2,7 +2,91 @@
 
 All numbers are on the ECI scale and adjusted relative to Epoch (METHODOLOGY.md, section 4). Full tables for the current snapshot are in `results/final/`.
 
-# Snapshot 2026-12-22 (current)
+# Snapshot 2026-12-25 (current)
+
+Code: `run10.py` (headline), `boot10.py` (bootstrap, leave-one-out, Epoch-set variants). Raw outputs: `results/original/res10.json`, `boot10_*.json`, `loo10.txt`, `repl10.json`. Relative-delta bias −0.500 (MAE 0.595, 22 models with official ECI > 163). No model is provisional, so the bias is not used in the table below.
+
+## 1. Headline: S4
+
+64 benchmarks, 3,299 scores, 292 models. "Epoch" is the official ECI on 2026-12-25. Ranks and rank probabilities count public models only.
+
+| # | Model | Epoch official | **S4** | Bootstrap median [5–95%] | P(holds this rank) | Benchmarks (Epoch set / S4) |
+|---|---|---|---|---|---|---|
+| 1 | GPT-6.3 Astra | 174.66 | **171.39** | 171.54 [168.28, 174.36] | 0.74 | 15 / 25 |
+| 2 | Claude Opus 5.6 | 174.70 | **170.54** | 170.64 [167.35, 173.63] | 0.55 | 9 / 19 |
+| 3 | Claude Fable 5.2 | 172.09 | **170.44** | 170.60 [168.08, 173.23] | 0.57 | 24 / 35 |
+| 4 | GPT-6.2 Astra | 171.04 | **169.06** | 169.19 [166.74, 171.92] | 0.75 | 20 / 28 |
+| 5 | Claude Sonnet 5.6 | 168.94 | 168.74 | 168.89 [166.31, 171.44] | 0.56 | 9 / 15 |
+| 6 | Gemini 4 Neon | 170.89 | 168.50 | 168.71 [166.43, 171.17] | 0.39 | 22 / 31 |
+| 7 | Gemini 4 Carbon | 169.61 | 168.33 | 168.51 [166.03, 170.91] | 0.53 | 21 / 30 |
+| 8 | GPT-6.2 Sol | 169.33 | 168.21 | 168.48 [165.85, 170.73] | 0.47 | 19 / 29 |
+| 9 | GPT-6 Astra | 169.43 | 167.80 | 168.02 [165.75, 170.28] | | 28 / 35 |
+| 10 | Claude Opus 5.5 | 168.29 | 167.11 | 167.42 [164.98, 169.48] | | 25 / 34 |
+| 11 | GPT-6.1 Sol | 168.00 | 167.08 | 167.27 [164.97, 169.36] | | 23 / 29 |
+| 14 | Gemini Helium | 166.72 | 165.88 | 166.12 [163.69, 168.15] | | 9 / 15 |
+| – | GPT-Ada (not public) | 177.25 | 174.49 | 174.97 [171.45, 178.30] | | 11 / 11 |
+
+**Pairwise probabilities** (160 bootstrap resamples): GPT-6.3 Astra > Opus 5.6 0.88; GPT-6.3 Astra > Fable 5.2 0.81; Opus 5.6 > Fable 5.2 0.57. Second and third place are close to a coin flip.
+
+**Why Opus 5.6 fell from 173.61 to 170.54.** On 2026-12-22 it was provisional, on 13 benchmarks. Epoch has now scored it (174.70; our estimate of Epoch's set was 175.9), and it gained five results in the added benchmarks. MathArena (50.2% ± 10.5, against 97.7% for GPT-6.3 Astra and 68.7% for Opus 5.5) weighs most. Without MathArena, Opus 5.6 would be at 171.17 and GPT-6.3 Astra at 170.96.
+
+## 2. What DeepRSI v1.1 adds
+
+| | with DeepRSI (S4) | without |
+|---|---|---|
+| GPT-6.3 Astra | 171.39 | 171.36 |
+| Claude Opus 5.6 | 170.54 | 170.50 |
+| Claude Fable 5.2 | 170.44 | 170.41 |
+
+The ranking does not change. Fitted difficulty 153.0, slope 0.203, information at ECI 172 0.84 (×1000). Its Elo agrees well with the capability estimated from the other benchmarks (Pearson 0.91, Spearman 0.71, 8 models).
+
+**The anchor choice matters.** The board fixes the starter code at 1000, and seven of the eight models beat it more than 96% of the time, so most of the spread between frontier models is squeezed into a few points. Measuring against a stronger reference would give DeepRSI more weight:
+
+| Reference Elo | Information at 172 | GPT-6.3 Astra | Opus 5.6 | Fable 5.2 |
+|---|---|---|---|---|
+| **1000 (starter code, used)** | 0.8 | 171.39 | 170.54 | 170.44 |
+| 1251 | 3.1 | 171.40 | 170.58 | 170.44 |
+| 1449 | 7.6 | 171.35 | 170.73 | 170.40 |
+| 1570 | 11.3 | 171.30 | 171.03 | 170.36 |
+| 1694 | 15.7 | 171.20 | 171.47 | 170.31 |
+
+With the strongest reference Opus 5.6 would take #1. We keep the board's own anchor: it is the rule already used for AA-3D, and any other reference would be our choice.
+
+## 3. Sensitivity
+
+| Scenario | #bench | GPT-6.3 Astra | Opus 5.6 | Fable 5.2 | Sonnet 5.6 | Helium | GPT-Ada (not public) | Astra − Opus 5.6 |
+|---|---|---|---|---|---|---|---|---|
+| O (Epoch's set, = official) | 59 | 174.66 | 174.70 | 172.09 | 168.94 | 166.72 | 177.25 | −0.04 |
+| S2 (swaps only) | 55 | 171.35 | 171.96 | 170.40 | 168.43 | 165.74 | 174.35 | −0.61 |
+| **S4** | 64 | 171.39 | 170.54 | 170.44 | 168.74 | 165.88 | 174.49 | **0.85** |
+| S5 (− 7 saturated) | 57 | 169.31 | 168.47 | 168.43 | 166.84 | 164.18 | 172.20 | 0.84 |
+| S6 (− 5 near-saturated) | 52 | 170.44 | 169.63 | 169.65 | 168.46 | 166.42 | 172.68 | 0.81 |
+| S4 − SpireClimb | 63 | 170.63 | 170.46 | 171.23 | 168.71 | 165.83 | 176.05 | 0.17 |
+
+The top public model depends on the set: GPT-6.3 Astra in S4, S5 and S6, Opus 5.6 in S2, Fable 5.2 without SpireClimb.
+
+## 4. What drives the GPT-6.3 Astra − Opus 5.6 gap
+
+- **Leave-one-benchmark-out on Epoch's set** (raw gap −0.38): Chess Puzzles −2.22, SimpleQA Verified +1.47, SpireClimb −1.30, Mystery Game Puzzles +0.72, EBR-bench −0.70, CritPt v2 −0.60; the rest 0.34 or less.
+- **The same check on S4** (raw gap +0.51): MathArena −1.05, RoboDojo Sim +0.72, SpireClimb −0.68, FrontierCode 2.0 +0.38; the rest 0.25 or less. DeepRSI 0.00.
+
+## 5. Information per benchmark at ECI ≈ 172 (S4 fit, ×1000)
+
+Most informative: SpireClimb 24.1, ARC-AGI-3 17.4, RoboDojo Sim 14.5, MazeBench 11.2, BenchCAD 2.1 8.0, Furniture Assembly 7.5.
+
+## 6. Changes to the added tables (2026-12-25)
+
+| Benchmark | Change |
+|---|---|
+| DeepRSI v1.1 | New. Opus 5.6 1986.6, GPT-6.3 Astra 1793.9, Opus 5.5 1693.6, Fable 5.2 1690.3, Carbon 1648.7, Neon 1642.3, GPT-6.2 Sol 1570.4, Kimi K3.1 Pro 1250.7 (Elo). |
+| MathArena | Full refresh, 54 → 55 models (+ Opus 5.6 50.2). |
+| AA-3D v2 | + Sonnet 5.6 1259, Opus 5.6 1246 (Elo). |
+| Riemann-bench | + Opus 5.6 70.7. |
+| Chartography v1.1 | + Opus 5.6 91.0; Fable 5.2 changed by Surge from 80.8 to 82.6. |
+| FrontierCode 2.0, ARC-AGI-3, Terminal-Bench 4.1, HLE-Diamond, MKA | Re-read, no change for models in Epoch's data. |
+| RoboDojo Sim, BenchCAD 2.1 | Unchanged. |
+
+# Snapshot 2026-12-22 (previous)
 
 Code: `run9.py` (headline), `boot9.py` (bootstrap, leave-one-out, Epoch-set variants). Raw outputs: `results/original/res9.json`, `boot9_*.json`, `loo9.txt`, `repl9.json`. Relative-delta bias −0.412 (MAE 0.512, 18 models with official ECI > 163).
 
@@ -75,7 +159,7 @@ Most informative: SpireClimb 23.5, ARC-AGI-3 16.9, RoboDojo Sim 12.8, MazeBench 
 | MathArena | Full refresh, 52 → 54 models (+ Mistral 5 Flash and Nano Preview). |
 | AA-3D v2 | Unchanged. |
 
-# Snapshot 2026-12-17 (previous)
+# Snapshot 2026-12-17
 
 Code: `run8.py` (headline), `boot8.py` (bootstrap, leave-one-out, Epoch-set variants). Raw outputs: `results/original/res8.json`, `boot8_*.json`, `loo8.txt`, `repl8.json`. Relative-delta bias −0.545 (MAE 0.635, 17 models with official ECI > 163).
 

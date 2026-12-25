@@ -1,4 +1,4 @@
-"""Build site/data.js from the ECI archive (eci-custom-2026-11-18), current snapshot 2026-12-22 (code/run9.py).
+"""Build site/data.js from the ECI archive (eci-custom-2026-11-18), current snapshot 2026-12-25 (code/run10.py).
 
 Reads the archived results as-is and runs one extra S4 fit to expose per-benchmark
 difficulty / slope / frontier information for the charts. Nothing in the archive is modified.
@@ -15,9 +15,9 @@ sys.path.insert(0, CODE)
 
 import numpy as np
 from fit import fit, anchor
-import run9 as R
+import run10 as R
 
-SNAP, PREV = '2026-12-22', '2026-12-17'
+SNAP, PREV = '2026-12-25', '2026-12-22'
 RES = os.path.join(ARCH, 'results')
 EP = os.path.join(ARCH, 'data', 'epoch_' + SNAP)
 EP_PREV = os.path.join(ARCH, 'data', 'epoch_' + PREV)
@@ -61,9 +61,9 @@ def org_of(m):
     return meta.get(m, {}).get('org', 'Unknown')
 
 
-# ---------- headline + sensitivity (results/original/res9.json) ----------
-res = jload('original/res9.json')
-prev = jload('original/res8.json')   # 2026-12-17 headline, for the "what changed" view
+# ---------- headline + sensitivity (results/original/res10.json) ----------
+res = jload('original/res10.json')
+prev = jload('original/res9.json')   # 2026-12-22 headline, for the "what changed" view
 
 print('fitting S4 (parameters) ...', flush=True)
 Cd, x, models, benches = fit(R.S4, lam=0.01)
@@ -79,7 +79,7 @@ def boot(name):
     A = []
     keys = None
     for seed in (1, 2, 3, 4):
-        d = jload(f'original/boot9_{name}_{seed}.json')
+        d = jload(f'original/boot10_{name}_{seed}.json')
         keys = d['keys']
         A += d['A']
     return keys, A
@@ -162,7 +162,7 @@ cap = {m: round(v, 3) for m, v in E4.items()}
 # ---------- leave-one-out (Epoch's set and S4), Epoch-set replications ----------
 loo = {'O': [], 'S4': []}
 loo_base = {}
-for line in open(os.path.join(RES, 'original', 'loo9.txt')):
+for line in open(os.path.join(RES, 'original', 'loo10.txt')):
     mm = re.match(r'\s+(O|S4) drop (.+?)\s+gap change ([+-][\d.]+)', line)
     if mm:
         loo[mm.group(1)].append(dict(b=mm.group(2), d=float(mm.group(3))))
@@ -170,7 +170,7 @@ for line in open(os.path.join(RES, 'original', 'loo9.txt')):
     if mb:
         loo_base[mb.group(1)] = float(mb.group(2))
 LA, LB = R.LEAD
-repl = [dict(name=k, a=v.get(LA), b=v.get(LB)) for k, v in jload('original/repl9.json').items()]
+repl = [dict(name=k, a=v.get(LA), b=v.get(LB)) for k, v in jload('original/repl10.json').items()]
 
 # ---------- full leaderboard ----------
 lb = []

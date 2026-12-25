@@ -2,24 +2,28 @@
 
 **Live site:** https://longhuynh-vn.github.io/current-capabilities-index/
 
-The CCI is the [Epoch Capabilities Index](https://epoch.ai/eci) (ECI) re-fit on Epoch's own data, on the same scale, with outdated benchmark versions replaced by current ones and eight newer frontier benchmarks added. It is an independent re-implementation and is **not affiliated with Epoch AI**.
+The CCI is the [Epoch Capabilities Index](https://epoch.ai/eci) (ECI) re-fit on Epoch's own data, on the same scale, with outdated benchmark versions replaced by current ones and nine newer frontier benchmarks added. It is an independent re-implementation and is **not affiliated with Epoch AI**.
 
-Snapshot: **2026-12-22** (previous: 2026-12-17, 2026-11-18).
+Snapshot: **2026-12-25** (previous: 2026-12-22, 2026-12-17, 2026-11-18).
 
 | # | Model | Epoch ECI | CCI (S4) |
 |---|---|---|---|
-| 1 | Claude Opus 5.6 | not yet | **173.61** (provisional) |
-| 2 | GPT-6.3 Astra | 174.75 | **171.49** |
-| 3 | Claude Fable 5.2 | 172.11 | **170.41** |
-| 4 | Claude Sonnet 5.6 | not yet | **169.28** (provisional) |
-| 5 | GPT-6.2 Astra | 171.07 | **169.02** |
-| 12 | Gemini Helium | not yet | **166.21** (provisional) |
+| 1 | GPT-6.3 Astra | 174.66 | **171.39** |
+| 2 | Claude Opus 5.6 | 174.70 | **170.54** |
+| 3 | Claude Fable 5.2 | 172.09 | **170.44** |
+| 4 | GPT-6.2 Astra | 171.04 | **169.06** |
+| 5 | Claude Sonnet 5.6 | 168.94 | **168.74** |
+| 14 | Gemini Helium | 166.72 | **165.88** |
 
-**The ranking covers public models only.** GPT-Ada (OpenAI, 2026-12-21) is an invitation-only preview, so it is unranked. It scores 174.63 (Epoch 177.39), above every public model. On the site it is hidden by default; turn off "Public only" in the filter bar to include it.
+GPT-6.3 Astra holds #1 in 74% of bootstrap resamples. Second and third place are close to a coin flip.
 
-**Provisional** means Epoch has not scored the model yet. Its CCI is our raw fit plus the average frontier offset, on fewer benchmarks (13 for Opus 5.6 and Sonnet 5.6, 8 for Gemini Helium) and without a SpireClimb score, so expect it to move.
+**The ranking covers public models only.** GPT-Ada (OpenAI, 2026-12-21) is an invitation-only preview, so it is unranked. It scores 174.49 (Epoch 177.25), above every public model. On the site it is hidden by default; turn off "Public only" in the filter bar to include it.
 
-What changed since 2026-12-17: 17 models joined Epoch's data and three more were added as provisional, GPT-6.3 Astra got its missing Epoch scores (including SpireClimb), Epoch refit its official scores, and the added benchmark tables were re-read.
+What changed since 2026-12-22:
+
+- **DeepRSI v1.1** joins the added benchmarks: 13 long machine-learning research tasks from Hillclimb, run by Artificial Analysis. It moves the top models by 0.04 points or less.
+- **Epoch has scored Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium**, so no model is provisional any more. Opus 5.6 drops from a provisional 173.61 to 170.54, now on 19 benchmarks instead of 13. Its MathArena score (50.2%) weighs most.
+- The other added benchmark tables were re-read.
 
 ## What's in the repo
 
@@ -34,7 +38,7 @@ site/                       the website (static HTML/CSS/JS, no build step, no d
   build_data.py             builds data.js from the archive
 eci-custom-2026-11-18/      the analysis archive: data, fitting code, results, methodology
   README.md, METHODOLOGY.md, RESULTS.md, SOURCES.md
-  code/                     2PL IRT fit, scenarios, bootstrap (run9.py is the current headline)
+  code/                     2PL IRT fit, scenarios, bootstrap (run10.py is the current headline)
   data/                     Epoch snapshots + hand-collected benchmark tables (older tables in data/external/<date>/)
   results/                  final tables and the original run outputs
 index.html                  redirects to site/
