@@ -9,9 +9,10 @@ What changed against the 2026-12-22 run (run9.py):
 - External tables re-read on 2026-12-25 (raw pages in captures/2026-12-25_pages/):
     AA-3D v2, Riemann-bench   + Opus 5.6 (and Sonnet 5.6 on AA-3D)
     Chartography v1.1         + Opus 5.6; Surge changed Fable 5.2 from 80.8 to 82.6
-    MathArena                 full refresh (MathArena re-estimates its IRT model as models are added), + Opus 5.6
+    MathArena                 full refresh (MathArena re-estimates its IRT model as models are added); Opus 5.6 left out, see EXCLUDED
     FrontierCode 2.0, ARC-AGI-3, Terminal-Bench 4.1, HLE-Diamond, MKA   unchanged for every model in Epoch's data
     RoboDojo Sim, BenchCAD 2.1   unchanged (launch posts only)
+- Correction of 2026-12-28, same data: Opus 5.6's MathArena score is left out, because it mostly counts refusals (EXCLUDED below).
 
 Run from inside code/:  python3 run10.py
 """
@@ -46,7 +47,7 @@ deeprsi = {m: win(v) for m, v in elorsi.items()}
 matharena = {'GPT-6.3 Astra': 97.7, 'GPT-6.2 Astra': 86.4, 'Gemini 4 Neon': 84.8, 'GPT-6.2 Sol': 83.4, 'Gemini 4 Carbon': 80.1,
              'GPT-6.1 Sol': 75.0, 'GPT-6 Astra': 74.6, 'Claude Fable 5.2': 74.1, 'GPT-6 Sol': 70.5, 'Claude Opus 5.5': 68.7,
              'Claude Fable 5.1': 67.7, 'Gemini 4 Argon': 58.0, 'Claude Opus 5': 57.9, 'Mistral 5 Flash Preview': 51.5,
-             'GPT-5.6 Sol': 50.4, O56: 50.2, 'GPT-5.5': 49.0, 'Kimi K3.1 Pro': 47.5, 'Mistral 5 Nano Preview': 46.6,
+             'GPT-5.6 Sol': 50.4, 'GPT-5.5': 49.0, 'Kimi K3.1 Pro': 47.5, 'Mistral 5 Nano Preview': 46.6,
              'Muse Wonder': 44.6, 'Qwen4-Max': 43.7, 'GPT-5.4 Pro': 42.9, 'Claude Fable 5': 41.5, 'DeepSeek V4.1 Flash 1017': 40.1,
              'Kimi K3': 39.2, 'Qwen 3.8 Max': 39.2, 'Muse Spark 1.3': 37.7, 'Inkling 2 Small': 37.1, 'Muse Spark 1.1': 35.7,
              'DeepSeek V4.1 Flash': 34.5, 'Claude Opus 4.8': 32.7, 'Grok 4.7': 32.6, 'GPT-5.4': 32.2, 'GPT-5.2': 29.9,
@@ -54,7 +55,9 @@ matharena = {'GPT-6.3 Astra': 97.7, 'GPT-6.2 Astra': 86.4, 'Gemini 4 Neon': 84.8
              'DeepSeek-V4-Pro': 24.0, 'Gemini 3.7 Flash': 23.5, 'Gemini 3.5 Flash': 23.4, 'Mistral Large 4': 23.3, 'Kimi K2.6': 22.7,
              'Claude Opus 4.6': 22.0, 'Gemini 3.6 Flash': 21.8, 'GLM-5.2': 21.5, 'Claude Opus 4.7': 19.5, 'Gemini 3 Pro': 19.5,
              'Gemini 3 Flash': 19.5, 'GLM-5.1': 19.3, 'GLM-5': 19.1, 'Kimi K2.5': 17.7, 'GPT-5.1': 17.2, 'GPT-5': 17.1}
-assert set(matharena) == set(P.matharena) | {O56}
+assert set(matharena) == set(P.matharena)
+# Published scores left out of the fit, with the reason (METHODOLOGY.md, section 5, decision of 2026-12-28)
+EXCLUDED = {('MathArena', O56): (50.2, 'safety classifiers refused 104 of its 212 MathArena problems and each refusal scored zero')}
 
 SWAP = {'FrontierCode 2.0': fc2, 'ARC-AGI-3 Standard': arc3, 'Terminal-Bench 4.1': tb41}
 NEW = {'HLE-Diamond': hle, 'MKA': mka, 'AA-3D v2': aa3d, 'Chartography v1.1': chart, 'RoboDojo Sim': robo,
@@ -62,6 +65,7 @@ NEW = {'HLE-Diamond': hle, 'MKA': mka, 'AA-3D v2': aa3d, 'Chartography v1.1': ch
 for k, d in list(SWAP.items()) + list(NEW.items()):
     for m in d:
         assert m in allm, (k, m)
+        assert (k, m) not in EXCLUDED, (k, m)
 
 # ---------------- scenarios
 rows = lambda name, d: [(m, name, v / 100) for m, v in d.items()]
@@ -83,7 +87,7 @@ mae = float(np.mean([abs(sc[m] - base[m]) for m in top]))
 adj = lambda E, m: (sc[m] + E[m] - base[m]) if m in sc else E[m] + bias
 
 # tracked models (bootstrap, rank probabilities), in S4 order; the first 7 form the head-to-head grid
-KEYS = [ADA, A3, O56, F, A2, S56, N, C, 'GPT-6.2 Sol', 'GPT-6 Astra', 'Claude Opus 5.5', 'GPT-6.1 Sol', 'Gemini 4 Argon', 'GPT-6.1 Terra', HE,
+KEYS = [ADA, O56, A3, F, A2, S56, N, C, 'GPT-6.2 Sol', 'GPT-6 Astra', 'Claude Opus 5.5', 'GPT-6.1 Sol', 'Gemini 4 Argon', 'GPT-6.1 Terra', HE,
         'Claude Fable 5.1', 'Claude Sonnet 5.5', 'Gemini 4 Hydrogen', 'Claude Opus 5', 'GPT-6 Sol', 'Claude Fable 5', 'GPT-5.6 Sol',
         'Muse Wonder', 'Kimi K3.1 Pro', 'Muse Ember 1.1', 'Qwen4-Max', 'Claude Haiku 5.5', 'Tencent Hy4']
 assert set(KEYS) == set(P.KEYS)

@@ -29,7 +29,7 @@ TABLES = [
     ('Chartography v1.1', R.chart, 'Surge AI Chartography v1.1 leaderboard', ACC),
     ('RoboDojo Sim', R.robo, 'Anthropic Claude Fable 5.2 and Opus 5.6 / Sonnet 5.6 launch pages (RoboDojo Sim, run internally by Anthropic)', '2026-11-11 / 2026-12-22'),
     ('Riemann-bench', R.riemann, 'Surge AI Riemann-bench leaderboard', ACC),
-    ('MathArena', R.matharena, 'MathArena models page, expected performance (best variant per model, >= 17%)', ACC),
+    ('MathArena', R.matharena, 'MathArena models page, expected performance (best variant per model, >= 17%); Claude Opus 5.6 (50.2) left out because half of its runs were refusals', ACC),
     ('BenchCAD 2.1', R.benchcad, 'OpenAI GPT-6.2 launch page chart "BenchCAD 2.1 Core" (max); Sonnet 5.5 / Fable 5.1 / Haiku 5.5 from Claude Fable 5.2 system card sec. 8.13.2 (with tools); Opus 5.6 / Sonnet 5.6 from their launch page (with tools)', '2026-11-17 / 2026-12-22'),
     ('DeepRSI v1.1 (Elo)', R.elorsi, "Artificial Analysis DeepRSI v1.1 page (Hillclimb's benchmark, one run per task); converted to win-prob vs the starter code (Elo 1000)", ACC),
 ]

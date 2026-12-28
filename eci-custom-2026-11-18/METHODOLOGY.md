@@ -113,9 +113,17 @@ So a scenario number says: "Epoch's official score, shifted by how much our benc
 - **For:** Artificial Analysis runs it independently of the labs, on private verifiers, with reward hacks scored 0. It covers long machine-learning research work (up to 48 hours per task) that no other S4 benchmark covers. It is a single benchmark, not a composite, and its order agrees with the rest of the fit (section 6 of this file for the transform, `RESULTS.md` for the numbers).
 - **Against:** 13 tasks, one run per model, no published error bars, and only 8 of its 11 models are in Epoch's data. BenchCAD 2.1 and RoboDojo Sim are similarly thin (11 models each).
 - **Difference from the Vals RSI Index**, which stays out: that one is a composite of four tasks with a floor effect.
-- **Effect:** 0.04 points or less on the top models, no change in the ranking. This depends on using the board's own anchor. Against a reference model at Elo 1694, Opus 5.6 would pass GPT-6.3 Astra (`RESULTS.md`, 2026-12-25, section 2).
+- **Effect:** 0.04 points or less on the top models, no change in the ranking. This depends on using the board's own anchor. Against a reference model at Elo 1694, Opus 5.6's lead over GPT-6.3 Astra would grow from 0.05 to 1.1 (`RESULTS.md`, 2026-12-25, section 2).
 
 The same snapshot replaces the provisional rows of Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium with Epoch's own.
+
+**Decision (2026-12-28), Claude Opus 5.6's MathArena score is left out.** The index measures what a model can do, and this score mostly counts refusals.
+- **Evidence:** MathArena lists Opus 5.6 at 50.2%. In its published traces, 104 of the 212 runs are marked "Refused" (ArXivMath October 23 of 47 and November 22 of 49, BrokenArXiv October 29 of 54 and November 30 of 62). The refusals scored zero, and the other 108 runs earned about 107 points. Fable 5.2 has no refusals on the same 96 ArXivMath problems.
+- **Cause:** Anthropic's system card (section 1.5) says the cryptanalysis classifiers were widened for Opus 5.6 and often block number theory, and sometimes algebraic geometry and combinatorics.
+- **Not replaced by the vendor's number:** without safeguards, Anthropic reports 92.9% (no tools) and 96.4% (with tools) on ArXivMath November (section 8.8). That is its own setup, covers one of the four problem sets, and the card says it is not directly comparable with MathArena's board.
+- **Rule:** a published score is left out for refusals only when the benchmark's own records show that refusals decided it. Such scores are listed in `EXCLUDED` in `run10.py`.
+- **Effect:** Opus 5.6 170.54 → 171.49; every other top model moves by 0.06 or less. It goes from second place to a near tie for first.
+- **Limit:** users of the public API do get these refusals, so the index overstates what Opus 5.6 delivers on such problems.
 
 ## 6. Score transforms
 
@@ -145,7 +153,7 @@ I_b(172) = a_b^2 * p * (1 - p),   p = sigmoid(a_b * (172 - D_b)),   a_b in per-E
 
 Saturated benchmarks carry about 0.02–1.9 at ECI 172, whereas ARC-AGI-3 carries about 18–19. This is why dropping them barely changes the ranking.
 
-**Leave-one-benchmark-out** (`boot10.py loo`; `boot9.py loo` for 2026-12-22, `boot8.py loo` for 2026-12-17, `boot5.py loo` for 2026-11-18): refit without each benchmark that either of the two compared models has, and record how their gap changes. On 2026-12-25 the pair is GPT-6.3 Astra − Claude Opus 5.6; Chess Puzzles moves the gap most on Epoch's set (−2.22) and MathArena on S4 (−1.05). On 2026-12-22 the pair is GPT-6.3 Astra − Fable 5.2, the top two public models Epoch itself scores; SpireClimb moves the gap most (−3.47 on Epoch's set, −1.59 on S4). On 2026-12-17 (GPT-6.3 Astra − Fable 5.2) this is run on Epoch's set and on S4; SpireClimb moves the gap most in both (−1.88 and −0.83). On 2026-11-18 (GPT-6.2 Astra − Fable 5.2, Epoch's set) SpireClimb moved it by −2.63.
+**Leave-one-benchmark-out** (`boot10.py loo`; `boot9.py loo` for 2026-12-22, `boot8.py loo` for 2026-12-17, `boot5.py loo` for 2026-11-18): refit without each benchmark that either of the two compared models has, and record how their gap changes. On 2026-12-25 the pair is GPT-6.3 Astra − Claude Opus 5.6; Chess Puzzles moves the gap most on Epoch's set (−2.22) and SpireClimb on S4 (−0.64). On 2026-12-22 the pair is GPT-6.3 Astra − Fable 5.2, the top two public models Epoch itself scores; SpireClimb moves the gap most (−3.47 on Epoch's set, −1.59 on S4). On 2026-12-17 (GPT-6.3 Astra − Fable 5.2) this is run on Epoch's set and on S4; SpireClimb moves the gap most in both (−1.88 and −0.83). On 2026-11-18 (GPT-6.2 Astra − Fable 5.2, Epoch's set) SpireClimb moved it by −2.63.
 
 **Correlation with official ECI** (Vals components, models with ECI > 150): HLAB 0.00, Tax 0.20, Legal Research 0.38, Finance Agent 0.58, EMB 0.68, Vibe Code 0.63, Code Migration 0.86, TB 4.0 0.86, Vals Index 0.83, RSI 0.81.
 
@@ -172,7 +180,8 @@ Saturated benchmarks carry about 0.02–1.9 at ECI 172, whereas ARC-AGI-3 carrie
 - **Source mixing.** Vendor-reported and third-party scores are mixed. Effort settings differ: the best published setting is used.
 - **FrontierCode 2.0 scale.** Since 2026-12-17 every model comes from Cognition's rescored board. On 2026-11-18 the table used the pre-rescore scale, while the GPT-6.2 values taken from OpenAI's chart were on the new one.
 - **RoboDojo Sim.** These are Anthropic-internal runs (11 models since 2026-12-22). Anthropic points to setup differences between models in its system card.
-- **Thin coverage of new models.** On 2026-12-25 Claude Opus 5.6 has 19 benchmarks in S4, and Sonnet 5.6 and Gemini Helium 15 each. None has a SpireClimb score. The bootstrap does not cover scores that are still missing, so their real uncertainty is wider than the interval shown. Opus 5.6 fell by 3.1 points when it went from 13 to 19 benchmarks.
+- **Thin coverage of new models.** On 2026-12-25 Claude Opus 5.6 has 18 benchmarks in S4, and Sonnet 5.6 and Gemini Helium 15 each. None has a SpireClimb score. The bootstrap does not cover scores that are still missing, so their real uncertainty is wider than the interval shown. Opus 5.6 fell by 2.1 points when it went from 13 to 18 benchmarks.
+- **Refusals elsewhere.** The filters behind Opus 5.6's MathArena refusals may also have lowered its Riemann-bench score (70.7). We found no evidence either way, so that score stays in.
 - **DeepRSI v1.1.** 13 tasks, one run per model, no published error bars, 8 usable models.
 - **GPT-Ada coverage.** GPT-Ada has 11 benchmarks, all from Epoch's set, and none of the added ones.
 - **Models missing from Epoch.** Models on the leaderboards but not in Epoch's data (for example DeepSeek V4.1 Flash 1214, MiniMax-M4, Copilot Fusion) are left out unless they enter as provisional (section 5).

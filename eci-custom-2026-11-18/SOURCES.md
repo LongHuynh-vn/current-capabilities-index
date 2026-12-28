@@ -30,6 +30,7 @@ Every page was saved as served on 2026-12-25 into `captures/2026-12-25_pages/` a
 | DeepRSI v1.1 | https://artificialanalysis.ai/evaluations/deeprsi (scores), https://artificialanalysis.ai/methodology/intelligence-benchmarking#deeprsi (method), https://www.deeprsi.com/blog/ (Hillclimb's original release) | `aa_deeprsi.html`. Elo at full precision from the page data. Not comparable with Hillclimb's original 15-task results. Left out because Epoch does not have them: Muse Wonder Full, MiniMax-M4, DeepSeek V4.1 Flash 1214. |
 | FrontierCode 2.0, ARC-AGI-3, Terminal-Bench 4.1, HLE-Diamond, MKA, AA-3D v2, Chartography v1.1, Riemann-bench, MathArena | same pages as in section B0 | Changes are listed in `RESULTS.md`, section 6. |
 | RoboDojo Sim, BenchCAD 2.1 | not re-read | They only appear in launch posts. |
+| Not used: MathArena for Opus 5.6 (50.2) | https://matharena.ai/models/anthropic_opus_56_max and the 212 run traces linked from it; https://www.anthropic.com/document/claude-opus-5-6-sonnet-5-6-system-card (sections 1.5 and 8.8) | Read on 2026-12-25, `captures/2026-12-25_matharena_opus56/`. 104 runs are marked "Refused" and scored zero (METHODOLOGY.md, section 5). |
 
 ## B00. Refresh of 2026-12-22 (`code/run9.py`)
 

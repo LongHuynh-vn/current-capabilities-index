@@ -12,16 +12,16 @@ It runs on Epoch's official dataset, then swaps outdated benchmark versions for 
 
 | # | Model | Epoch official | S4 | P(rank) |
 |---|---|---|---|---|
-| 1 | GPT-6.3 Astra | 174.66 | **171.39** | 0.74 |
-| 2 | Claude Opus 5.6 | 174.70 | **170.54** | 0.55 |
-| 3 | Claude Fable 5.2 | 172.09 | **170.44** | 0.57 |
-| 4 | GPT-6.2 Astra | 171.04 | **169.06** | 0.75 |
-| 5 | Claude Sonnet 5.6 | 168.94 | 168.74 | 0.56 |
-| 6 | Gemini 4 Neon | 170.89 | 168.50 | 0.39 |
+| 1 | Claude Opus 5.6 | 174.70 | **171.49** | 0.49 |
+| 2 | GPT-6.3 Astra | 174.66 | **171.44** | 0.44 |
+| 3 | Claude Fable 5.2 | 172.09 | **170.47** | 0.79 |
+| 4 | GPT-6.2 Astra | 171.04 | **169.08** | 0.71 |
+| 5 | Claude Sonnet 5.6 | 168.94 | 168.80 | 0.52 |
+| 6 | Gemini 4 Neon | 170.89 | 168.53 | 0.42 |
 | 14 | Gemini Helium | 166.72 | 165.88 | |
-| not ranked | GPT-Ada (invitation only) | 177.25 | 174.49 | |
+| not ranked | GPT-Ada (invitation only) | 177.25 | 174.55 | |
 
-Ranks count public models only. See `RESULTS.md`.
+First and second place are a near tie. Ranks count public models only. Corrected on 2026-12-28 (Opus 5.6's MathArena score left out). See `RESULTS.md`.
 
 Earlier headlines are kept in `RESULTS.md`: 2026-12-22 (Opus 5.6 173.61 provisional, GPT-6.3 Astra 171.49; `run9.py`), 2026-12-17 (GPT-6.3 Astra 171.87, Fable 5.2 170.65; `run8.py`) and 2026-11-18 (Fable 5.2 172.57, GPT-6.2 Astra 171.27; `run6.py`).
 
@@ -114,3 +114,5 @@ cd code && python3 run10.py
   - DeepRSI v1.1 is added to S4, measured against the board's own anchor (the starter code). Reasons and limits are in METHODOLOGY.md, section 5.
   - Refresh on Epoch's 2026-12-25 data. Epoch's rows replace the provisional ones for Opus 5.6, Sonnet 5.6 and Gemini Helium.
   - The gap views compare GPT-6.3 Astra and Claude Opus 5.6, now the top two public models.
+- **2026-12-28 (correction to the 2026-12-25 snapshot, same data):**
+  - Claude Opus 5.6's MathArena score is left out, because about half of its runs there were refusals scored as zero (`EXCLUDED` in `run10.py`; METHODOLOGY.md, section 5). Opus 5.6 moves from 170.54 to 171.49. The first version of the snapshot is commit `62aad34`.

@@ -8,21 +8,23 @@ Snapshot: **2026-12-25** (previous: 2026-12-22, 2026-12-17, 2026-11-18).
 
 | # | Model | Epoch ECI | CCI (S4) |
 |---|---|---|---|
-| 1 | GPT-6.3 Astra | 174.66 | **171.39** |
-| 2 | Claude Opus 5.6 | 174.70 | **170.54** |
-| 3 | Claude Fable 5.2 | 172.09 | **170.44** |
-| 4 | GPT-6.2 Astra | 171.04 | **169.06** |
-| 5 | Claude Sonnet 5.6 | 168.94 | **168.74** |
+| 1 | Claude Opus 5.6 | 174.70 | **171.49** |
+| 2 | GPT-6.3 Astra | 174.66 | **171.44** |
+| 3 | Claude Fable 5.2 | 172.09 | **170.47** |
+| 4 | GPT-6.2 Astra | 171.04 | **169.08** |
+| 5 | Claude Sonnet 5.6 | 168.94 | **168.80** |
 | 14 | Gemini Helium | 166.72 | **165.88** |
 
-GPT-6.3 Astra holds #1 in 74% of bootstrap resamples. Second and third place are close to a coin flip.
+First place is a near tie: Opus 5.6 scores above GPT-6.3 Astra in 61% of bootstrap resamples.
 
-**The ranking covers public models only.** GPT-Ada (OpenAI, 2026-12-21) is an invitation-only preview, so it is unranked. It scores 174.49 (Epoch 177.25), above every public model. On the site it is hidden by default; turn off "Public only" in the filter bar to include it.
+**Correction, 2026-12-28:** Opus 5.6's MathArena score (50.2%) is left out, because its safety filters refused 104 of the 212 problems and each refusal scored zero. With that score in, this snapshot had GPT-6.3 Astra at 171.39 and Opus 5.6 at 170.54. Reasons: [`METHODOLOGY.md`](eci-custom-2026-11-18/METHODOLOGY.md), section 5.
+
+**The ranking covers public models only.** GPT-Ada (OpenAI, 2026-12-21) is an invitation-only preview, so it is unranked. It scores 174.55 (Epoch 177.25), above every public model. On the site it is hidden by default; turn off "Public only" in the filter bar to include it.
 
 What changed since 2026-12-22:
 
 - **DeepRSI v1.1** joins the added benchmarks: 13 long machine-learning research tasks from Hillclimb, run by Artificial Analysis. It moves the top models by 0.04 points or less.
-- **Epoch has scored Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium**, so no model is provisional any more. Opus 5.6 drops from a provisional 173.61 to 170.54, now on 19 benchmarks instead of 13. Its MathArena score (50.2%) weighs most.
+- **Epoch has scored Claude Opus 5.6, Claude Sonnet 5.6 and Gemini Helium**, so no model is provisional any more. Opus 5.6 drops from a provisional 173.61 to 171.49, now on 18 benchmarks instead of 13.
 - The other added benchmark tables were re-read.
 
 ## What's in the repo
